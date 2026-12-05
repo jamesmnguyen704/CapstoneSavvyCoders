@@ -11,4 +11,4 @@ node_modules
 # Local leftovers: duplicates of the poster art that used to live at the repo
 # root. Nothing references them since placeholder-poster.jpg moved into
 # Assets/images/ (where Parcel can fingerprint and bundle it).
-images/
+/images/

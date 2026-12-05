@@ -1,10 +1,16 @@
 // About Me page for Cinemetrics — portfolio-style profile for the site owner.
 
 import html from "html-literal";
-import profilePhoto from "url:../Assets/images/profile/james-nguyen.png";
 import portfolioScreenshot from "url:../Assets/images/portfolio/portfolio-site.jpg";
 import baitAndSwitchScreenshot from "url:../Assets/images/portfolio/bait-and-switch.jpg";
 import cinemetricsScreenshot from "url:../Assets/images/portfolio/cinemetrics-site.jpg";
+
+// The profile photo is deliberately NOT bundled from the repo, so it stays out
+// of git history. This is the same public avatar shown on
+// github.com/jamesmnguyen704, addressed by numeric user id so a username
+// change cannot break it. If it fails to load, the <img> onerror handler in
+// the hero swaps in the "JN" monogram (.about-photo-fallback).
+const profilePhoto = "https://avatars.githubusercontent.com/u/56288487?v=4&s=400";
 
 const SKILL_GROUPS = [
   {
@@ -231,12 +237,10 @@ export default () => html`
         architecture.
       </p>
       <p>
-        At <strong>Day &amp; Night Solar</strong>, I'm rebuilding internal operations
-        from the ground up across a commercial solar portfolio — 170+ projects
-        spanning 15 states — as the sole developer on <strong>Project Waffles</strong>,
-        a local-first operations-automation platform that turns fragmented
-        exports, statements, and documents into a traceable workflow instead of
-        quietly guessing.
+        Professionally, I build internal operations tooling as the sole
+        developer on a private, local-first automation platform that turns
+        fragmented exports, statements, and documents into a traceable
+        workflow instead of quietly guessing.
       </p>
     </div>
 
@@ -375,21 +379,18 @@ export default () => html`
 
       <div class="project-card">
         <div class="project-card-body">
-          <h3>Project Waffles <span class="project-private-tag">Private</span></h3>
+          <h3>Operations Automation Platform <span class="project-private-tag">Private</span></h3>
           <p>
-            A local-first control plane for Day &amp; Night Solar's back office,
-            built around a six-stage pipeline — intake, normalization, loading,
-            reconciliation, attribution, and publication — that turns messy
-            exports and documents into a traceable, evidence-backed workflow.
-            Controlled accounting exports are always staged for human approval,
-            never auto-committed.
+            A local-first back-office control plane built around a staged
+            pipeline — intake, normalization, loading, reconciliation, and
+            publication — that turns messy exports and documents into a
+            traceable, evidence-backed workflow. Sensitive outputs are always
+            staged for human approval, never auto-committed.
           </p>
           <p>
             Current focus: role-scoped AI assistants that coordinate through
-            typed approvals instead of free-for-all access, a single
-            bank-to-books reconciliation matcher replacing several
-            disagreeing ones, and warehouse "contracts" that catch a stale
-            table pretending to be fresh.
+            explicit approvals instead of free-for-all access, and data
+            "contracts" that catch a stale table pretending to be fresh.
           </p>
         </div>
       </div>
