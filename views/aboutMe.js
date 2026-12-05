@@ -4,12 +4,8 @@ import html from "html-literal";
 import portfolioScreenshot from "url:../Assets/images/portfolio/portfolio-site.jpg";
 import cinemetricsScreenshot from "url:../Assets/images/portfolio/cinemetrics-site.jpg";
 
-// The profile photo is deliberately NOT bundled from the repo, so it stays out
-// of git history. This is the same public avatar shown on
-// github.com/jamesmnguyen704, addressed by numeric user id so a username
-// change cannot break it. If it fails to load, the <img> onerror handler in
-// the hero swaps in the "JN" monogram (.about-photo-fallback).
-const profilePhoto = "https://avatars.githubusercontent.com/u/56288487?v=4&s=400";
+// The hero shows a "JN" initials monogram (.about-photo-fallback) instead of a
+// personal photograph, by the owner's choice. No photo is bundled or linked.
 
 const SKILL_GROUPS = [
   {
@@ -52,10 +48,10 @@ const HIGHLIGHTS = [
 
 const EXPERIENCE = [
   {
-    company: "Day & Night Solar",
+    company: "Commercial solar & energy-storage contractor",
     title: "Finance & Operations Analyst · Internal Developer",
     dates: "Oct 2025 — Present",
-    location: "Collinsville, IL",
+    location: "St. Louis metro",
     bullets: [
       "Sole developer of the internal operations platform (Python + SQLite) for a commercial solar and energy-storage contractor, consolidating accounting, banking, project, and procurement data into normalized workflows and generated reporting.",
       "Established a source-of-truth architecture: the accounting system stays authoritative, while databases, spreadsheets, and dashboards are derived, dated views with freshness checks.",
@@ -170,15 +166,7 @@ export default () => html`
   <section class="about linkedIn-style">
     <div class="about-hero">
       <div class="about-hero-photo-wrap">
-        <img
-          src="${profilePhoto}"
-          alt="James Nguyen Profile Photo"
-          class="about-photo"
-          width="200"
-          height="200"
-          loading="lazy"
-          onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'about-photo-fallback\\'>JN</div>')"
-        />
+        <div class="about-photo-fallback" role="img" aria-label="James Nguyen">JN</div>
       </div>
       <div class="about-hero-text">
         <h1>James Nguyen</h1>
@@ -212,7 +200,7 @@ export default () => html`
       </div>
       <div class="about-fact">
         <span class="about-fact-label">Currently</span>
-        <span class="about-fact-value">Day &amp; Night Solar &middot; Savvy Coders Graduate</span>
+        <span class="about-fact-value">Internal developer &middot; Savvy Coders Graduate</span>
       </div>
       <div class="about-fact">
         <span class="about-fact-label">Certification</span>
