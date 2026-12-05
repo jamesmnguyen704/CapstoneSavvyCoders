@@ -116,7 +116,7 @@ export const GAMES = [
     ],
     "featured": true,
     "recalled": false,
-    "cover": null
+    "cover": "mario-kart-world.png"
   },
   {
     "title": "Resident Evil Requiem",
@@ -128,11 +128,7 @@ export const GAMES = [
     },
     "featured": true,
     "recalled": false,
-    "cover": "re-requiem.jpg",
-    // Only a 231x87 store banner was available, not box art. Letterbox it
-    // rather than let object-fit:cover zoom-crop it into an unreadable smear.
-    // Drop a 2:3 cover in and delete this flag.
-    "coverWide": true
+    "cover": "re-requiem.jpg"
   },
   {
     "title": "Hollow Knight: Silksong",
@@ -330,7 +326,7 @@ export const GAMES = [
     ],
     "featured": true,
     "recalled": false,
-    "cover": "cod-black-ops-6.jpg"
+    "cover": "cod-black-ops-6.png"
   },
   {
     "title": "Marvel's Spider-Man 2",
