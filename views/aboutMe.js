@@ -2,7 +2,6 @@
 
 import html from "html-literal";
 import portfolioScreenshot from "url:../Assets/images/portfolio/portfolio-site.jpg";
-import baitAndSwitchScreenshot from "url:../Assets/images/portfolio/bait-and-switch.jpg";
 import cinemetricsScreenshot from "url:../Assets/images/portfolio/cinemetrics-site.jpg";
 
 // The profile photo is deliberately NOT bundled from the repo, so it stays out
@@ -362,7 +361,6 @@ export default () => html`
       </div>
 
       <div class="project-card">
-        <img class="project-card-img" src="${baitAndSwitchScreenshot}" alt="Bait and Switch fishing app" loading="lazy" />
         <div class="project-card-body">
           <h3>Bait &amp; Switch — Midwest Angler's Log</h3>
           <p>
