@@ -820,7 +820,10 @@ html.bs-active body {
   top: 2rem;
   margin: 0;
   font-size: 1.4rem;
-  color: var(--bs-faint);
+  /* Brighter + shadowed: it sits on whatever backdrop the film has, and a
+     bright one dropped --bs-faint to ~4.1:1. */
+  color: var(--bs-dim);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6);
 }
 
 .bs-trailer {
