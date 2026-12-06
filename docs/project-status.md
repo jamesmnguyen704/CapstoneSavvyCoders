@@ -12,6 +12,154 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## Big Screen — TV mode + Android TV tile (2026-12-04, working tree only, NOT committed)
+
+Full detail, research, capability matrix, roadmap and TV instructions:
+**`docs/big-screen.md`**. Handoff summary:
+
+- **Goal:** turn Cinemetrics into something usable on James's TCL Google TV
+  (Projectivy launcher, D-pad remote) by reusing existing data. Don't rebuild.
+- **Files (session capstonesavvycoders-b4):**
+  - New: `bigscreen/index.js`, `bigscreen/data.js`, `bigscreen/bigscreen.css`.
+  - New: `android-tv/` (manifest, `MainActivity.java`, res, `art/`,
+    `build.sh`).
+  - New: `docs/big-screen.md` and `docs/screenshots/big-screen-*.jpg`.
+  - Edited: `index.js` (+ the `/big-screen` route entry only), `_redirects`
+    (+1 line), `.gitignore` (+ `android-tv/build/`, `*.keystore`).
+  - `style.css`, `services/api.js` and all server code untouched.
+- **Peer session (capstonesavvycoders-52)'s uncommitted changes in the same
+  tree** (not this session's; it reports them separately):
+  - `views/_gamesData.js` cover fields (Black Ops 6 → `.png`, Mario Kart
+    World cover added, RE Requiem `coverWide` removed).
+  - Replaced JPGs for Oblivion, RE Requiem and Wuthering Waves in
+    `Assets/game-covers/`.
+- **Tests run:**
+  - Server suite: **26 pass / 24 fail**. Every failure is
+    `querySrv ENOTFOUND _mongodb._tcp.cluster0…` (Atlas DNS SRV lookup
+    failing in the test process) on the DB-backed files. No server code was
+    changed, so this is environmental. Re-run when DNS resolves before
+    treating the suite as green.
+  - Production build (`parcel build --no-cache` into a scratch dir, not
+    `dist/`, so the running dev server's cache wasn't touched): ✅. Big
+    Screen is a separate 32 KB JS + 15 KB CSS lazy chunk.
+  - Headless Chrome regression of `/`, `/games`, `/tv`, `/marvel`,
+    `/theaters`, `/hot-takes`: ✅, zero page errors. Entering and leaving
+    `/big-screen` (Full Site chip, browser Back/Forward) fully restores the
+    site.
+- **Confirmed behavior:**
+  - **Desktop simulation only** (headless Chrome at 960×540@2x = the TV's
+    real CSS viewport, and at 1920×1080): all 11 rows load live data;
+    D-pad focus, detail, trailer open/close, Roulette, ambient and Back all
+    work. The peer session independently QA'd the same build.
+  - **On the TV:**
+    - The APK installed and is listed as a leanback launcher activity.
+    - The `adb reverse` tunnel was verified, with TV-side ports listening
+      and requests reaching the backend.
+    - **The app was not launched**, because the TV was mid-playback in the
+      TCL media player.
+- **Known limitations:**
+  - Not run on real TV hardware or with the real remote.
+  - The dev build depends on laptop servers + `adb reverse`.
+  - Production needs a commit, PR and deploy (not authorized yet).
+  - No live game sync. Steam stats come from the library's static export.
+- **Blockers:** James's approval to commit/PR/deploy; a free moment on the
+  TV for the first on-device run.
+- **Next recommended task:**
+  1. On-TV test: open the Cinemetrics tile, or
+     `adb shell am start -n com.cinemetrics.bigscreen/.MainActivity`.
+  2. Fix whatever the real remote, memory and timing reveal.
+  3. Commit on a branch, PR, deploy, then rebuild the APK without
+     `START_URL`.
+  4. Then the Projectivy poster row (TvProvider preview channel in the
+     wrapper). See `docs/big-screen.md` §5.
+- **Commit/branch:** none. Everything above is working tree only.
+
+### Acceptance pass, same night (01:20–01:35): findings before any deploy
+
+- **On-TV acceptance: NOT run yet.**
+  - The TV was in active use. One test HOME press at 01:23 was followed
+    within seconds by someone resuming their video with the remote.
+  - James chose "wait". The scripted run is ready: about 5 minutes, and it
+    screenshots only while Cinemetrics is in the foreground.
+- **Database test failures, reconciled (VERIFIED, read-only, no database
+  touched):**
+  - `_mongodb._tcp.cluster0.gagzi7i.mongodb.net` returns NXDOMAIN from the
+    home router, Google DNS (8.8.8.8) and Cloudflare (1.1.1.1). The Atlas
+    cluster's hostname no longer resolves anywhere.
+  - The local backend can't connect either.
+  - **Production is affected too:** `capstonesavvycoders.onrender.com/comments/meta/top`
+    → 503 "Accounts and comments are temporarily unavailable". TMDB-backed
+    routes still return 200.
+  - So the 24 failures are all the DB-backed test files failing to connect.
+    It isn't a code regression, and the 26 non-DB tests pass.
+  - A paused M0 cluster kept its DNS name in October (see memory). Losing
+    the name entirely suggests the cluster was deleted or terminated
+    (INFERRED; only the Atlas dashboard can confirm).
+  - **James needs to check Atlas.**
+    - If it's paused: resume it. Last time that came back empty.
+    - If it's deleted: create a new cluster and update `MONGO_URI`/`MONGODB`
+      in the local `.env` and in Render.
+  - Big Screen doesn't need the DB, except its "Fan Comments" button, which
+    opens the 503ing comments page.
+- **Deploy blocker found by peer session 52, independently VERIFIED here:**
+  - A clean `git archive HEAD` build fails: `Failed to resolve
+    'url:../Assets/images/profile/james-nguyen.png' from views/aboutMe.js`.
+  - The 4 portfolio/profile images that `aboutMe.js` imports are untracked
+    because `.gitignore`'s unanchored `images/` also matches
+    `Assets/images/`.
+  - So Netlify can't build `master` as-is, and production is frozen at an
+    older build (peer's report:
+    `C:\Users\James\cinemetrics-lab\issue-39\REPORT.md`).
+  - Nothing ships, Big Screen included, until that's fixed.
+- **Second deploy blocker, backend (found by session 52, VERIFIED here):**
+  - Committed `server/routes/tv.js:15` imports
+    `server/services/nielsenTop10.js`, which has never been committed
+    (`git ls-files` → not tracked, since `b451a2f`, Oct 18).
+  - A clean backend checkout can't start, which fits Render being stale
+    since Oct 18.
+  - Together with the frontend blocker, **neither Netlify nor Render can
+    deploy `master` as-is.**
+- **Attribution (from session 52's API audit):**
+  - Big Screen's movie detail shows TMDB watch-provider data, so it now
+    carries a TMDB credit line and a "Streaming availability from
+    JustWatch" credit whenever providers are listed.
+  - The main site's own JustWatch / Guardian / TMDB-logo gaps are listed in
+    `C:\Users\James\cinemetrics-lab\api-audit\API-INVENTORY.md`. They were
+    not addressed in this lane.
+- **`adb reverse` reliability (VERIFIED):**
+  - The rules held for ~15 min of idle.
+  - They are **dropped on every adb disconnect/reconnect** and must be
+    re-added.
+  - The dev-over-tunnel setup is fine for testing, not for daily use. The
+    production deploy is the real fix.
+- **Projectivy (VERIFIED at 01:23):**
+  - HOME resolved to stock Google TV (`launcherx`), and Projectivy
+    (`com.spocky.projengmenu`) wasn't running.
+  - No accessibility service was enabled, so Projectivy's launcher override
+    wasn't active.
+  - The Cinemetrics tile shows wherever Projectivy is opened, but "via
+    Projectivy" testing depends on James's launcher setup at the time.
+- **Label clarity (done, desktop-verified):**
+  - Movie scores read "★ 6.4 TMDB"; runtime reads "RUNTIME 2h 0m".
+  - Steam stats carry a "Steam library record" tag plus labelled Playtime /
+    Last played / Achievements ("19 of 37"), and the line "as recorded in
+    the library's Steam export — not live from Steam".
+  - The row is renamed "Recently Played · Steam Library Record".
+- **Peer session 52's lab APK is also on the TV (disclosed by the peer,
+  verified read-only):**
+  - Package `app.cinemetrics.tv.lab` 0.1.3-lab, installed 01:18, with 4
+    extra launcher entries (Home / Marvel / Games / Mission Control).
+  - It also created a TvProvider channel, "Cinemetrics Trending" (not
+    browsable).
+  - It's superseded; uninstalling it is session 52's step once James clears
+    the TV.
+  - During acceptance, only `com.cinemetrics.bigscreen` is this lane's.
+- **Recommendation:** do not deploy yet. Order:
+  1. Fix the `.gitignore` image blocker.
+  2. Resolve Atlas (James).
+  3. Run the TV acceptance pass.
+  4. Branch + PR + deploy on approval.
+
 ## Cinemetrics Intelligence Machine — engineering status (2026-10-27)
 
 Started under direction from a separate ChatGPT "HQ/QA" conversation (see

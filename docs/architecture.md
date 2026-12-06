@@ -118,6 +118,36 @@ guard at the top of `editorialQueue.test.js` / `newsFirstSeen.test.js`).
 Pure-logic tests (`requireInternalKey.test.js`, `news.grouping.test.js`,
 `server/research/*.test.js`) need no database and no env file.
 
+## Big Screen (TV mode) and the Android TV wrapper
+
+Added 2026-12-04 (working tree; see `docs/big-screen.md`).
+
+- **`/big-screen`** is a client route whose handler dynamically imports
+  `bigscreen/`, a separate Parcel chunk.
+  - It renders straight into `#root` with no Header/Footer and doesn't go
+    through `render()`/`Main`.
+  - It has its own `keydown` focus engine and overlay stack (history
+    entries per overlay).
+  - Navigo's route-level `already` hook keeps popstate from remounting it.
+  - Its `leave` hook unmounts it: listeners, timers and the
+    `html.bs-active` root-font override are removed.
+  - The global `before` hook has no case for it, so it's a no-op.
+  - It reads only public, existing endpoints plus `views/_gamesData.js`.
+    No auth, no writes.
+- **`android-tv/`** is a standalone APK (`com.cinemetrics.bigscreen`)
+  with no build-system dependency on the web app.
+  - It loads a configured URL (default: production `/big-screen`) in a
+    fullscreen WebView.
+  - Contract with the page: the remote's BACK dispatches a cancelable
+    `tvback` window event. The page calls `preventDefault()` when it
+    handled it; otherwise the app goes back or exits.
+  - No `addJavascriptInterface`. Cross-origin navigation is handed to TV
+    Bro.
+- **No hardware control exists anywhere in the public site or the APK.**
+  Input switching, console wake and lighting are roadmap items. They must
+  run on-device (inside the wrapper, allowlisted) or in a LAN-only helper,
+  never as a public endpoint.
+
 ## What does NOT exist yet
 
 No Buffer integration, no Threads publishing code, no scheduling, no

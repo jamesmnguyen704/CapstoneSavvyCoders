@@ -12,3 +12,7 @@ node_modules
 # root. Nothing references them since placeholder-poster.jpg moved into
 # Assets/images/ (where Parcel can fingerprint and bundle it).
 /images/
+
+# Android TV wrapper build output (rebuild with android-tv/build.sh)
+android-tv/build/
+*.keystore
