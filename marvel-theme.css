@@ -163,7 +163,7 @@ footer,
   display: flex;
   align-items: center;
   gap: clamp(0.8rem, 2vw, 1.6rem);
-  margin: clamp(1rem, 2.5vw, 2rem) auto 0;
+  margin: clamp(1rem, 2.5vw, 2rem) auto clamp(1.5rem, 3vw, 2.5rem);
   max-width: min(1300px, 94vw);
   padding: clamp(0.9rem, 2vw, 1.4rem) clamp(1rem, 3vw, 2rem);
   border-radius: 4px;
