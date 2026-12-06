@@ -44,49 +44,101 @@ export const PLATFORMS = {
   "discord": "PC"
 };
 
-// Games I'm waiting on, newest-dated first. `status` drives the badge colour:
+// Console generation, where a source names one. Used for badge labels only —
+// `platforms` above stays the legacy tag list. A game with no `gen` keeps the
+// generic PLATFORMS label rather than a guessed generation.
+export const GENERATIONS = {
+  ps5: "PS5",
+  switch2: "Switch 2",
+  xsx: "Xbox Series X|S",
+  pc: "PC"
+};
+
+// Games I'm waiting on, soonest first. `status` drives the badge colour:
 // "dated" = publisher has given a day, "window" = a season or year only,
 // "rumored" = not officially announced. Release windows move constantly —
 // this is a hand-kept list, so correct it here rather than in the view.
+// `date` is the ISO release day for "dated" entries (null otherwise). The
+// Games page compares it with today (views/_releaseState.js): the card counts
+// down, says "Out today" on the day, and drops off the shelf the day after, so
+// nobody has to edit this file for a game to leave the radar. A game that is
+// out AND owned belongs in GAMES below, not here.
+// `gen` maps a platform tag to the console generation the publisher named
+// (see GENERATIONS). `platforms` stays the legacy tag list that the filter
+// chips and Big Screen read.
 // `match` are lowercase substrings used to pull related headlines out of the
 // gaming wire onto the card — keep them specific enough not to catch strays
-// ("gears of war", not "gears").
+// ("gears of war", not "gears"). Matching is a plain lowercase "contains" with
+// no accent folding, so list accented and plain spellings.
 // `art` is a FRANCHISE STAND-IN, not this title's box art — none of these are
 // released, so no real cover exists on disk. It renders blurred and darkened
 // behind the card as atmosphere only. Swap in the real file once there is one;
-// null falls back to a plain gradient.
+// null falls back to a plain gradient. These three are null: no official
+// publisher or platform image has been sourced for them yet.
+//
+// Verified 2026-12-05 from publisher / platform-holder pages:
+//  - Fable: Xbox store "Available February 23, 2027", platforms Xbox Series X|S
+//    + Windows (https://www.xbox.com/en-US/games/fable). Playground Games'
+//    21 Jul 2026 post says "Xbox Series X/S, Game Pass, Steam and PlayStation 5
+//    in February 2027" with no day (https://www.playground-games.com/article/
+//    fable-is-coming-in-february-2027). The Xbox store does not list PS5, so
+//    PS5 is left off until a source dates it.
+//  - God of War Laufey: PlayStation Blog, updated Nov 4 2026: "The release date
+//    for God of War Laufey has been delayed to May 20, 2027." PS5 only
+//    (https://blog.playstation.com/2026/09/28/god-of-war-laufey-pre-orders-
+//    available-starting-september-29-editions-detailed/ and
+//    https://www.playstation.com/en-us/games/god-of-war-laufey/).
+//  - Pokémon Winds / Pokémon Waves: "released exclusively on Nintendo Switch 2
+//    in a simultaneous worldwide release in 2027" — no day yet
+//    (https://windswaves.pokemon.com/en-us/).
+//
+// Removed 2026-12-05 because they are out: Grand Theft Auto VI (Nov 19 2026,
+// https://www.take2games.com/ir/news/grand-theft-auto-vi-shatters-
+// entertainment-box-office-records), Gears of War: E-Day (Oct 6 2026, Xbox
+// Series X|S / PC / Steam, https://www.xbox.com/en-US/games/gears-of-war-eday)
+// and The Legend of Zelda: Ocarina of Time (Nov 5 2026, Switch 2 only,
+// https://www.gameinformer.com/nintendo-direct/2026/09/08/the-legend-of-zelda-
+// ocarina-of-time-remake-launches-this-november).
 export const UPCOMING = [
   {
-    title: "Grand Theft Auto VI",
-    platforms: ["psn", "xbox"],
-    status: "dated",
-    window: "Nov 19, 2026",
-    note: "Delayed twice already. Leonida, two leads, and the first new GTA in 13 years.",
-    match: ["gta 6", "gta vi", "grand theft auto"],
-    adaptation: null,
-    art: null // no GTA art in the library at all
-  },
-  {
-    title: "Gears of War: E-Day",
+    title: "Fable",
     platforms: ["xbox", "steam"],
-    status: "window",
-    window: "2026",
-    note: "Prequel — Marcus and Dom on Emergence Day, 14 years before Gears 1.",
-    match: ["gears of war", "e-day"],
+    gen: { xbox: "xsx", steam: "pc" },
+    status: "dated",
+    date: "2027-02-23",
+    window: "Feb 23, 2027",
+    note: "From Playground Games. The Xbox store lists Xbox Series X|S and Windows PC. Playground's July post also names PlayStation 5 for February 2027, but the Xbox store doesn't, so PS5 isn't listed until a source gives it a date.",
+    // "fable" is a distinctive word in a gaming wire; it would only mis-hit on
+    // something like "affable".
+    match: ["fable"],
     adaptation: null,
-    art: "gears-5.jpg"
+    art: null
   },
   {
-    title: "The Legend of Zelda: Ocarina of Time",
+    title: "God of War Laufey",
+    platforms: ["psn"],
+    gen: { psn: "ps5" },
+    status: "dated",
+    date: "2027-05-20",
+    window: "May 20, 2027",
+    note: "Delayed from Feb 16, 2027 (PlayStation Blog, updated Nov 4, 2026). PS5 only.",
+    // "laufey" alone is distinctive inside a gaming wire and also catches the
+    // "God of War: Laufey" spelling that headlines tend to use.
+    match: ["laufey"],
+    adaptation: null,
+    art: null
+  },
+  {
+    title: "Pokémon Winds and Pokémon Waves",
     platforms: ["switch"],
-    status: "rumored",
-    window: "Unannounced",
-    note: "A Switch 2 remake has been rumored for years with nothing official. The live-action Zelda film lands May 2027 either way.",
-    // Deliberately not a bare "zelda" — that pulled in merch deals and
-    // Zelda-*like* indies. Better to show no headlines than wrong ones.
-    match: ["ocarina"],
-    adaptation: "The Legend of Zelda",
-    art: "zelda-totk.jpg"
+    gen: { switch: "switch2" },
+    status: "window",
+    date: null,
+    window: "2027",
+    note: "Switch 2 exclusive, simultaneous worldwide release. The official site gives a 2027 window and no day yet.",
+    match: ["pokémon winds", "pokémon waves", "pokemon winds", "pokemon waves"],
+    adaptation: null,
+    art: null
   }
 ];
 
