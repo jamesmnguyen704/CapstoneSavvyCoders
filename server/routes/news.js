@@ -446,9 +446,32 @@ const MARVEL_FEEDS = [
   { source: "SuperHeroHype",  url: "https://www.superherohype.com/feed" }
 ];
 
+// Doomsday wire: the Marvel outlets plus a targeted Guardian search, narrowed
+// to the finale itself so a Big Screen row and the Marvel hub can lead with it.
+const DOOMSDAY_TERMS = /\b(?:avengers:? doomsday|doomsday|secret wars|doctor doom|dr\.? doom)\b/i;
+// Spoiler-free until release: drop stories that advertise spoilers, leaks or
+// post-credits/ending talk. Same `.test()` shape the aggregator calls.
+const DOOMSDAY_SPOILERS = /\b(?:spoil\w*|leak\w*|post-?credits?|ending explained)\b/i;
+const DOOMSDAY_MATCH = {
+  test: text => DOOMSDAY_TERMS.test(text) && !DOOMSDAY_SPOILERS.test(text)
+};
+// ComicBook.com's Avengers: Doomsday tag feed (verified 2026-12-05: 50 items,
+// images in the description) replaces its general feed here, so its share of
+// the per-source cap goes to Doomsday stories.
+const DOOMSDAY_FEEDS = [
+  ...MOVIE_FEEDS,
+  { source: "ComicBook.com", url: "https://comicbook.com/tag/avengers-doomsday/feed/" },
+  { source: "SuperHeroHype", url: "https://www.superherohype.com/feed" }
+];
+const DOOMSDAY_GUARDIAN = {
+  section: "film",
+  query: ['"avengers: doomsday"', '"avengers doomsday"', '"secret wars"', '"doctor doom"'].join(" OR ")
+};
+
 const TABS = {
   movies:      { path: "/",             label: "movie",     rssFeeds: MOVIE_FEEDS,         guardian: MOVIE_GUARDIAN },
   marvel:      { path: "/marvel",       label: "Marvel",    rssFeeds: MARVEL_FEEDS,        guardian: MARVEL_GUARDIAN, match: MARVEL_MATCH },
+  doomsday:    { path: "/doomsday",     label: "Doomsday",  rssFeeds: DOOMSDAY_FEEDS,        guardian: DOOMSDAY_GUARDIAN, match: DOOMSDAY_MATCH },
   tv:          { path: "/tv",           label: "TV",        rssFeeds: TV_FEEDS,            guardian: TV_GUARDIAN },
   streaming:   { path: "/streaming",    label: "streaming", rssFeeds: STREAMING_FEEDS,     guardian: STREAMING_GUARDIAN },
   gaming:      { path: "/gaming",       label: "gaming",    rssFeeds: GAMING_FEEDS,        guardian: GAMING_GUARDIAN },

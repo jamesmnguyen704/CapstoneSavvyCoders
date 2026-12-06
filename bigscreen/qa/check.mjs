@@ -92,7 +92,7 @@ if (run("unmount")) {
 // fully visible and nothing overlaps the TMDB credit line.
 // Row order comes from bigscreen/data.js initialRows().
 // ---------------------------------------------------------------------------
-const ROW = { catchup: 0, ps5: 1, recent: 4, trending: 5, tv: 6, marvel: 7, marvelNews: 8, topRated: 10 };
+const ROW = { catchup: 0, ps5: 1, recent: 4, trending: 5, tv: 6, marvel: 7, marvelNews: 8, doomsdayNews: 9, topRated: 11 };
 const VIEWPORTS = [[960, 540, 2], [1920, 1080, 1], [3840, 2160, 1]];
 async function openDetailAt(page, row, col) {
   await page.evaluate(({ row, col }) => {
@@ -331,7 +331,7 @@ if (run("text")) {
 //   c) rows leave their skeletons for a retry state within ~12 s
 //   d) a feed that answers late (after that) still fills the row in
 // ---------------------------------------------------------------------------
-const API_ROWS = [0, 5, 6, 7, 8, 9, 10, 11]; // catchup trending tv marvel marvelNews upcoming topRated gamingNews
+const API_ROWS = [0, 5, 6, 7, 8, 9, 10, 11, 12]; // catchup trending tv marvel marvelNews doomsdayNews upcoming topRated gamingNews
 const rowState = (page, rows) =>
   page.evaluate(
     rows =>

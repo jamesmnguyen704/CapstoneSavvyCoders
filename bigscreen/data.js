@@ -208,6 +208,7 @@ export function initialRows() {
     { id: "tv", title: "Popular on TV", kind: "poster", items: [], loading: true },
     { id: "marvel", title: "Marvel Cinematic Universe", kind: "poster", accent: "#e62429", items: [], loading: true },
     { id: "marvelNews", title: "Marvel Intel", kind: "wide", accent: "#e62429", items: [], loading: true },
+    { id: "doomsdayNews", title: "Doomsday Wire · Road to Secret Wars", kind: "wide", accent: "#e62429", items: [], loading: true },
     { id: "upcoming", title: "Coming Soon", kind: "poster", items: [], loading: true },
     { id: "topRated", title: "All-Time Top Rated", kind: "poster", items: [], loading: true },
     { id: "gamingNews", title: "Gaming Wire", kind: "wide", accent: "#44d62c", items: [], loading: true }
@@ -308,6 +309,7 @@ export const rowLoaders = {
       .map(m => movieItem(m, { upcoming: true }));
   },
   marvelNews: async () => wire("marvel"),
+  doomsdayNews: async () => wire("doomsday"),
   gamingNews: async () => wire("gaming")
 };
 
