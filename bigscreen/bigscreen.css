@@ -1,0 +1,989 @@
+/*
+  File: bigscreen/bigscreen.css
+  Purpose: 10-foot "Big Screen" mode. Loaded only with the /big-screen chunk.
+  Notes:
+  - Everything is scoped under .bs / html.bs-active so the regular site's
+    style.css is never touched and never affected.
+  - 1rem is tied to the viewport (120rem = full width, 67.5rem = full height
+    at 16:9), so one layout is exact on a 960x540@2x TV WebView, a 1080p
+    browser and a 4K monitor alike.
+  - Only transform/opacity animate (cheap on a Mali GPU). No backdrop-filter,
+    no animated shadows, one blur layer max (game backdrops), no autoplay
+    video outside the explicit trailer player.
+*/
+
+html.bs-active {
+  font-size: min(calc(100vw / 120), calc(100vh / 67.5));
+  overflow: hidden;
+  background: #05060a;
+}
+html.bs-active body {
+  overflow: hidden;
+  background: #05060a;
+  margin: 0;
+}
+
+.bs {
+  --bs-gold: #ffd54a;
+  --bs-ink: #f5f3ee;
+  --bs-dim: rgba(245, 243, 238, 0.84);
+  --bs-faint: rgba(245, 243, 238, 0.7);
+  --bs-bg: #05060a;
+  --bs-accent: var(--bs-gold);
+  --bs-safe-x: 6rem;
+  --bs-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --bs-fast: 160ms;
+  --bs-med: 320ms;
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: var(--bs-ink);
+  background: var(--bs-bg);
+  font-family: "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+  font-size: 1.5rem;
+  line-height: 1.35;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+.bs *,
+.bs *::before,
+.bs *::after {
+  box-sizing: border-box;
+}
+.bs :focus {
+  outline: none;
+}
+
+/* ---------- backdrop ------------------------------------------------------ */
+
+.bs-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 75% 20%, #1b2140 0%, #05060a 60%);
+}
+.bs-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  background-size: cover;
+  background-position: center 20%;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+.bs-backdrop-layer.is-on {
+  opacity: 1;
+}
+/* Portrait box art can't fill a 16:9 screen, so a game's backdrop is its own
+   cover blown up and blurred into atmosphere; the sharp cover sits in the
+   hero's art slot instead (PS5 game-hub style). */
+.bs-backdrop-layer.is-art {
+  background-position: center;
+  filter: blur(2.5rem) saturate(1.5) brightness(0.65);
+  transform: scale(1.25);
+}
+.bs-backdrop-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgba(5, 6, 10, 0.96) 0%, rgba(5, 6, 10, 0.78) 32%, rgba(5, 6, 10, 0.15) 62%, rgba(5, 6, 10, 0) 80%),
+    linear-gradient(0deg, rgba(5, 6, 10, 1) 0%, rgba(5, 6, 10, 0.85) 28%, rgba(5, 6, 10, 0) 58%),
+    linear-gradient(180deg, rgba(5, 6, 10, 0.7) 0%, rgba(5, 6, 10, 0) 18%);
+}
+.bs-accent-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 55% at 15% 100%, var(--bs-accent) 0%, transparent 70%);
+  opacity: 0.16;
+  transition: opacity var(--bs-med) ease;
+  pointer-events: none;
+}
+
+/* ---------- top bar ------------------------------------------------------- */
+
+.bs-top {
+  position: absolute;
+  z-index: 5;
+  top: 2.6rem;
+  left: var(--bs-safe-x);
+  right: var(--bs-safe-x);
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  transition: opacity var(--bs-med) ease, transform var(--bs-med) var(--bs-ease);
+}
+.bs[data-mode="rows"] .bs-top {
+  opacity: 0;
+  transform: translateY(-2rem);
+}
+.bs-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  flex: none;
+}
+.bs-brand-name {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 3.1rem;
+  letter-spacing: 0.06em;
+  color: var(--bs-gold);
+  line-height: 1;
+}
+.bs-brand-tag {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--bs-faint);
+}
+.bs-chips {
+  display: flex;
+  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
+}
+.bs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  height: 3.4rem;
+  padding: 0 1.3rem;
+  border-radius: 1.7rem;
+  font-size: 1.4rem;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--bs-dim);
+  background: rgba(255, 255, 255, 0.08);
+  border: 0.15rem solid transparent;
+  transition: transform var(--bs-fast) var(--bs-ease), background var(--bs-fast) ease, color var(--bs-fast) ease;
+}
+.bs-chip i {
+  font-size: 1.25rem;
+}
+.bs-chip.is-focused {
+  color: #0b0b0f;
+  background: var(--bs-ink);
+  transform: scale(1.08);
+}
+.bs-clock {
+  flex: none;
+  font-size: 2rem;
+  font-weight: 300;
+  color: var(--bs-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- hero ---------------------------------------------------------- */
+
+.bs-hero {
+  position: absolute;
+  z-index: 3;
+  left: var(--bs-safe-x);
+  top: 11.5rem;
+  width: 58rem;
+  transition: transform var(--bs-med) var(--bs-ease);
+  transform-origin: left top;
+}
+.bs[data-mode="rows"] .bs-hero {
+  transform: translateY(-6.5rem) scale(0.78);
+}
+.bs-kicker {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bs-accent);
+  min-height: 2rem;
+}
+.bs-kicker img {
+  height: 1.9rem;
+  width: auto;
+}
+.bs-title {
+  margin: 0.6rem 0 0;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 7.2rem;
+  line-height: 0.92;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 0.3rem 2.4rem rgba(0, 0, 0, 0.55);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bs-title.is-long {
+  font-size: 5.6rem;
+}
+.bs-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.4rem;
+  margin-top: 1.2rem;
+  font-size: 1.6rem;
+  font-weight: 600;
+  color: var(--bs-dim);
+}
+.bs-meta .bs-star {
+  color: var(--bs-gold);
+}
+/* Unit / source labels on numbers: "★ 7.8 TMDB", "RUNTIME 2h 32m". */
+.bs-meta small {
+  margin-left: 0.45rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bs-faint);
+}
+.bs-meta small.bs-pre {
+  margin: 0 0.55rem 0 0;
+}
+.bs-pill {
+  display: inline-block;
+  padding: 0.15rem 0.8rem;
+  border-radius: 0.5rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 0.12rem solid rgba(255, 255, 255, 0.45);
+  background: rgba(5, 6, 10, 0.75);
+  color: var(--bs-ink);
+}
+.bs-pill--accent {
+  border-color: transparent;
+  background: var(--bs-accent);
+  color: #08080c;
+}
+.bs-pill--muted {
+  color: var(--bs-faint);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+.bs-overview {
+  margin: 1.4rem 0 0;
+  max-width: 50rem;
+  font-size: 1.65rem;
+  line-height: 1.45;
+  color: var(--bs-dim);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 1.45em;
+}
+.bs-headlines {
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 50rem;
+}
+.bs-headlines li {
+  font-size: 1.45rem;
+  color: var(--bs-dim);
+  padding: 0.35rem 0 0.35rem 1.2rem;
+  border-left: 0.25rem solid var(--bs-accent);
+  margin-bottom: 0.6rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bs-headlines small {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--bs-faint);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.bs-countdown {
+  display: flex;
+  gap: 1rem;
+  margin-left: 2.4rem;
+  padding-left: 2.4rem;
+  border-left: 0.15rem solid rgba(255, 255, 255, 0.18);
+}
+.bs-countdown div {
+  min-width: 5.4rem;
+  padding: 0.5rem 0.8rem 0.4rem;
+  border-radius: 1rem;
+  /* Dark backing: the countdown sits on top of bright key art. */
+  background: rgba(5, 6, 10, 0.78);
+  text-align: center;
+}
+.bs-countdown b {
+  display: block;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 2.8rem;
+  line-height: 1;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+.bs-countdown span {
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--bs-dim);
+}
+.bs[data-mode="rows"] .bs-hero .bs-countdown,
+.bs[data-mode="rows"] .bs-hero .bs-actions {
+  opacity: 0;
+}
+.bs-actions {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 2rem;
+  transition: opacity var(--bs-fast) ease;
+}
+.bs-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9rem;
+  height: 4.4rem;
+  padding: 0 2.2rem;
+  border-radius: 0.9rem;
+  border: 0;
+  font: inherit;
+  font-size: 1.6rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--bs-ink);
+  background: rgba(255, 255, 255, 0.16);
+  transition: transform var(--bs-fast) var(--bs-ease), background var(--bs-fast) ease, color var(--bs-fast) ease;
+}
+.bs-btn i {
+  font-size: 1.45rem;
+}
+.bs-btn.is-focused {
+  background: #fff;
+  color: #08080c;
+  transform: scale(1.07);
+}
+.bs-btn--primary {
+  background: var(--bs-accent);
+  color: #08080c;
+}
+.bs-btn--primary.is-focused {
+  background: #fff;
+}
+
+/* Sharp cover art beside the hero text — games and posters without a real
+   16:9 backdrop. */
+.bs-hero-art {
+  position: absolute;
+  z-index: 2;
+  right: 9rem;
+  top: 9rem;
+  width: 22rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 1.2rem;
+  background: center / cover no-repeat;
+  box-shadow: 0 2.4rem 5rem rgba(0, 0, 0, 0.65);
+  opacity: 0;
+  transform: translateY(1rem) rotate(2deg);
+  transition: opacity var(--bs-med) ease, transform var(--bs-med) var(--bs-ease);
+}
+.bs-hero-art.is-on {
+  opacity: 1;
+  transform: none;
+}
+.bs-hero-art.is-wide {
+  background-size: contain;
+  background-color: #000;
+}
+.bs[data-mode="rows"] .bs-hero-art {
+  transform: translateY(-5rem) scale(0.75);
+  transform-origin: right top;
+}
+
+/* ---------- rows ---------------------------------------------------------- */
+
+.bs-rows-viewport {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bs-rows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  will-change: transform;
+  transition: transform var(--bs-med) var(--bs-ease);
+}
+.bs-row {
+  position: relative;
+  padding: 0 0 2.8rem;
+  pointer-events: auto;
+  transition: opacity var(--bs-med) ease;
+}
+.bs-row.is-above {
+  opacity: 0;
+}
+.bs-row.is-dim {
+  opacity: 0.6;
+}
+.bs-row-head {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 0 var(--bs-safe-x);
+  margin-bottom: 1.2rem;
+  height: 2.6rem;
+}
+/* Console logos ship as mixed artwork (black PS5 mark, red Switch tile,
+   green Razer) — a light badge keeps every one of them legible. */
+.bs-row-head img,
+.bs-kicker img,
+.bs-card-fallback img {
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.45rem;
+}
+.bs-row-head img {
+  height: 2.4rem;
+  width: auto;
+  max-width: 8rem;
+  object-fit: contain;
+}
+.bs-row-title {
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--bs-ink);
+}
+.bs-row-count {
+  font-size: 1.4rem;
+  color: var(--bs-dim);
+  font-weight: 600;
+}
+.bs-row-bar {
+  width: 3.2rem;
+  height: 0.35rem;
+  border-radius: 0.2rem;
+  background: var(--row-accent, var(--bs-gold));
+  margin-left: 0.4rem;
+}
+.bs-row-clip {
+  overflow: visible;
+}
+.bs-track {
+  display: flex;
+  gap: 1.6rem;
+  padding: 1rem var(--bs-safe-x);
+  will-change: transform;
+  transition: transform var(--bs-med) var(--bs-ease);
+}
+
+/* ---------- cards --------------------------------------------------------- */
+
+.bs-card {
+  position: relative;
+  flex: none;
+  width: 12.6rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: #141722;
+  transition: transform var(--bs-fast) var(--bs-ease);
+  transform-origin: center bottom;
+}
+.bs-card img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.bs-card img.is-loaded {
+  opacity: 1;
+}
+.bs-card.is-wide-art img {
+  object-fit: contain;
+  background: #000;
+}
+.bs-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 0.32rem solid transparent;
+  pointer-events: none;
+}
+.bs-card.is-focused {
+  transform: scale(1.1);
+  z-index: 2;
+  box-shadow: 0 1.6rem 3.2rem rgba(0, 0, 0, 0.7);
+}
+.bs-card.is-focused::after {
+  border-color: #fff;
+}
+.bs-row:not(.is-active) .bs-card.is-focused {
+  transform: none;
+  box-shadow: none;
+}
+.bs-row:not(.is-active) .bs-card.is-focused::after {
+  border-color: transparent;
+}
+
+.bs-card--wide {
+  width: 27rem;
+  aspect-ratio: 16 / 9;
+}
+.bs-card--wide .bs-card-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 3.2rem 1.2rem 1rem;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.94) 0%, rgba(0, 0, 0, 0.84) 60%, transparent 100%);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #fff;
+}
+.bs-card--wide .bs-card-caption span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.bs-card--wide .bs-card-caption small {
+  display: block;
+  margin-bottom: 0.3rem;
+  font-size: 1.4rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--row-accent, var(--bs-gold));
+}
+
+/* Missing artwork: a designed tile, never a broken-image icon. */
+.bs-card-fallback {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.2rem;
+  background:
+    radial-gradient(120% 80% at 0% 0%, var(--row-accent, #3b4370) 0%, transparent 60%),
+    linear-gradient(160deg, #1b1f30 0%, #0a0b11 100%);
+}
+.bs-card-fallback b {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 2.2rem;
+  line-height: 0.95;
+  color: #fff;
+}
+.bs-card-fallback img {
+  position: static;
+  opacity: 0.85;
+  width: 4.4rem;
+  height: auto;
+  margin-bottom: auto;
+}
+.bs-card-flag {
+  position: absolute;
+  left: 0.7rem;
+  top: 0.7rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(0, 0, 0, 0.7);
+  color: var(--bs-dim);
+}
+.bs-card-date {
+  position: absolute;
+  left: 0.7rem;
+  bottom: 0.7rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  background: var(--bs-gold);
+  color: #08080c;
+}
+
+.bs-card--skeleton {
+  background: linear-gradient(100deg, #12141d 30%, #1c2030 50%, #12141d 70%);
+  background-size: 300% 100%;
+  animation: bs-shimmer 1.6s linear infinite;
+}
+@keyframes bs-shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+.bs-row-empty {
+  padding: 1rem var(--bs-safe-x);
+  font-size: 1.4rem;
+  color: var(--bs-faint);
+}
+
+/* ---------- hint bar -------------------------------------------------------- */
+
+.bs-hints {
+  position: absolute;
+  z-index: 6;
+  right: var(--bs-safe-x);
+  bottom: 2rem;
+  display: flex;
+  gap: 2rem;
+  font-size: 1.4rem;
+  color: var(--bs-faint);
+}
+.bs-hints kbd {
+  display: inline-block;
+  min-width: 2rem;
+  padding: 0.1rem 0.5rem;
+  margin-right: 0.5rem;
+  border-radius: 0.4rem;
+  border: 0.1rem solid rgba(255, 255, 255, 0.3);
+  font-family: inherit;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+/* ---------- overlays: detail / trailer / roulette / ambient ----------------- */
+
+.bs-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  opacity: 0;
+  transition: opacity var(--bs-med) ease;
+}
+.bs-layer.is-open {
+  opacity: 1;
+}
+
+.bs-detail {
+  background: #05060a;
+}
+.bs-detail .bs-backdrop-layer {
+  opacity: 1;
+}
+.bs-detail .bs-backdrop-shade {
+  background:
+    linear-gradient(90deg, rgba(5, 6, 10, 0.97) 0%, rgba(5, 6, 10, 0.9) 45%, rgba(5, 6, 10, 0.45) 75%, rgba(5, 6, 10, 0.25) 100%),
+    linear-gradient(0deg, rgba(5, 6, 10, 0.95) 0%, rgba(5, 6, 10, 0) 45%);
+}
+.bs-detail .bs-actions {
+  margin-top: 2rem;
+}
+.bs-detail-body {
+  position: absolute;
+  left: var(--bs-safe-x);
+  right: var(--bs-safe-x);
+  top: 7rem;
+  /* Bounded: the content column can never push its buttons off-screen. */
+  bottom: 2.5rem;
+  display: flex;
+  gap: 4rem;
+}
+.bs-detail-poster {
+  flex: none;
+  /* Without this the flex row stretches the poster to the text column's
+     height and background-size:cover crops its sides. */
+  align-self: flex-start;
+  width: 24rem;
+  aspect-ratio: 2 / 3;
+  border-radius: 1.2rem;
+  background: #141722 center / cover no-repeat;
+  box-shadow: 0 2.4rem 5rem rgba(0, 0, 0, 0.7);
+  position: relative;
+  overflow: hidden;
+}
+.bs-detail-poster.is-wide {
+  background-size: contain;
+  background-color: #000;
+}
+.bs-detail-poster--news {
+  width: 40rem;
+  aspect-ratio: 16 / 9;
+}
+.bs-detail-main {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bs-detail-main > * {
+  flex: none;
+}
+/* If a screen is ever taller than the TV, the cast row gives way first —
+   Back and the other buttons stay fully on screen. */
+.bs-detail-main > .bs-cast {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+.bs-detail .bs-title {
+  font-size: 6.4rem;
+}
+.bs-detail .bs-overview {
+  -webkit-line-clamp: 4;
+  max-width: 62rem;
+}
+.bs-tagline {
+  margin-top: 0.8rem;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  font-size: 1.8rem;
+  color: var(--bs-gold);
+}
+.bs-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 1.6rem;
+  margin-top: 1.2rem;
+  font-size: 1.4rem;
+  max-width: 72rem;
+}
+.bs-facts dt {
+  color: var(--bs-faint);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 1.4rem;
+  padding-top: 0.25rem;
+}
+.bs-facts dd {
+  margin: 0;
+  color: var(--bs-ink);
+}
+.bs-cast {
+  display: flex;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+.bs-cast-member {
+  width: 10rem;
+  text-align: center;
+  font-size: 1.4rem;
+  color: var(--bs-dim);
+}
+.bs-cast-member div {
+  width: 5.6rem;
+  height: 5.6rem;
+  margin: 0 auto 0.4rem;
+  border-radius: 50%;
+  background: #1b1f30 center / cover no-repeat;
+}
+.bs-cast-member b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--bs-ink);
+  font-weight: 600;
+}
+.bs-cast-member span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bs-providers {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-top: 1.4rem;
+}
+.bs-providers img {
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 0.8rem;
+}
+
+/* Top of the screen, clear of the buttons however tall the content is. */
+.bs-credit {
+  position: absolute;
+  left: var(--bs-safe-x);
+  right: var(--bs-safe-x);
+  top: 2rem;
+  margin: 0;
+  font-size: 1.4rem;
+  /* Brighter + shadowed: it sits on whatever backdrop the film has, and a
+     bright one dropped --bs-faint to ~4.1:1. */
+  color: var(--bs-dim);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 12px rgba(0, 0, 0, 0.6);
+}
+
+.bs-trailer {
+  background: #000;
+}
+.bs-trailer iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.bs-trailer-bar {
+  position: absolute;
+  left: var(--bs-safe-x);
+  right: var(--bs-safe-x);
+  bottom: 2.4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+.bs-trailer-bar.is-quiet {
+  opacity: 0;
+}
+.bs-trailer-bar b {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 3.4rem;
+  text-shadow: 0 0.2rem 1.4rem #000;
+}
+.bs-trailer-bar span {
+  font-size: 1.4rem;
+  color: var(--bs-dim);
+  text-shadow: 0 0.1rem 0.8rem #000;
+}
+
+.bs-roulette {
+  background: radial-gradient(80% 80% at 50% 50%, #1a1430 0%, #05060a 75%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.bs-roulette h2 {
+  margin: 0 0 2.4rem;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 4.4rem;
+  letter-spacing: 0.08em;
+  color: var(--bs-gold);
+}
+.bs-reel-window {
+  position: relative;
+  width: 100%;
+  height: 24rem;
+  overflow: hidden;
+}
+.bs-reel-window::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  width: 17rem;
+  margin-left: -8.5rem;
+  border: 0.35rem solid var(--bs-gold);
+  border-radius: 1.2rem;
+  pointer-events: none;
+}
+.bs-reel {
+  display: flex;
+  gap: 1.6rem;
+  height: 100%;
+  padding: 0;
+  will-change: transform;
+}
+.bs-reel div {
+  flex: none;
+  width: 15.4rem;
+  height: 23rem;
+  margin-top: 0.5rem;
+  border-radius: 0.9rem;
+  background: #141722 center / cover no-repeat;
+}
+.bs-roulette p {
+  margin: 2.4rem 0 0;
+  font-size: 1.6rem;
+  color: var(--bs-dim);
+}
+
+.bs-ambient {
+  background: #000;
+}
+.bs-ambient .bs-backdrop-layer.is-on {
+  animation: bs-kenburns 14s ease-out forwards;
+}
+.bs-ambient .bs-backdrop-shade {
+  background:
+    linear-gradient(0deg, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 40%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 22%);
+}
+@keyframes bs-kenburns {
+  from { transform: scale(1); }
+  to { transform: scale(1.08) translate(-1%, -1%); }
+}
+.bs-ambient-clock {
+  position: absolute;
+  top: 3rem;
+  right: var(--bs-safe-x);
+  font-size: 4.6rem;
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0.2rem 1.4rem #000;
+}
+.bs-ambient-caption {
+  position: absolute;
+  left: var(--bs-safe-x);
+  bottom: 4rem;
+}
+.bs-ambient-caption small {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--bs-gold);
+}
+.bs-ambient-caption b {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-weight: 400;
+  font-size: 4.2rem;
+  text-shadow: 0 0.2rem 1.4rem #000;
+}
+
+.bs-toast {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: 7.5rem;
+  padding: 1rem 2rem;
+  border-radius: 1rem;
+  background: rgba(20, 22, 32, 0.95);
+  font-size: 1.4rem;
+  transform: translate(-50%, -1rem);
+  opacity: 0;
+  transition: opacity var(--bs-fast) ease, transform var(--bs-fast) var(--bs-ease);
+}
+.bs-toast.is-on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bs *,
+  .bs *::before,
+  .bs *::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}

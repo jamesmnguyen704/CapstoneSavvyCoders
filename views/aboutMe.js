@@ -1,10 +1,11 @@
 // About Me page for Cinemetrics — portfolio-style profile for the site owner.
 
 import html from "html-literal";
-import profilePhoto from "url:../Assets/images/profile/james-nguyen.png";
 import portfolioScreenshot from "url:../Assets/images/portfolio/portfolio-site.jpg";
-import baitAndSwitchScreenshot from "url:../Assets/images/portfolio/bait-and-switch.jpg";
 import cinemetricsScreenshot from "url:../Assets/images/portfolio/cinemetrics-site.jpg";
+
+// The hero shows a "JN" initials monogram (.about-photo-fallback) instead of a
+// personal photograph, by the owner's choice. No photo is bundled or linked.
 
 const SKILL_GROUPS = [
   {
@@ -47,10 +48,10 @@ const HIGHLIGHTS = [
 
 const EXPERIENCE = [
   {
-    company: "Day & Night Solar",
+    company: "Commercial solar & energy-storage contractor",
     title: "Finance & Operations Analyst · Internal Developer",
     dates: "Oct 2025 — Present",
-    location: "Collinsville, IL",
+    location: "St. Louis metro",
     bullets: [
       "Sole developer of the internal operations platform (Python + SQLite) for a commercial solar and energy-storage contractor, consolidating accounting, banking, project, and procurement data into normalized workflows and generated reporting.",
       "Established a source-of-truth architecture: the accounting system stays authoritative, while databases, spreadsheets, and dashboards are derived, dated views with freshness checks.",
@@ -165,15 +166,7 @@ export default () => html`
   <section class="about linkedIn-style">
     <div class="about-hero">
       <div class="about-hero-photo-wrap">
-        <img
-          src="${profilePhoto}"
-          alt="James Nguyen Profile Photo"
-          class="about-photo"
-          width="200"
-          height="200"
-          loading="lazy"
-          onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div class=\\'about-photo-fallback\\'>JN</div>')"
-        />
+        <div class="about-photo-fallback" role="img" aria-label="James Nguyen">JN</div>
       </div>
       <div class="about-hero-text">
         <h1>James Nguyen</h1>
@@ -207,7 +200,7 @@ export default () => html`
       </div>
       <div class="about-fact">
         <span class="about-fact-label">Currently</span>
-        <span class="about-fact-value">Day &amp; Night Solar &middot; Savvy Coders Graduate</span>
+        <span class="about-fact-value">Internal developer &middot; Savvy Coders Graduate</span>
       </div>
       <div class="about-fact">
         <span class="about-fact-label">Certification</span>
@@ -231,12 +224,10 @@ export default () => html`
         architecture.
       </p>
       <p>
-        At <strong>Day &amp; Night Solar</strong>, I'm rebuilding internal operations
-        from the ground up across a commercial solar portfolio — 170+ projects
-        spanning 15 states — as the sole developer on <strong>Project Waffles</strong>,
-        a local-first operations-automation platform that turns fragmented
-        exports, statements, and documents into a traceable workflow instead of
-        quietly guessing.
+        Professionally, I build internal operations tooling as the sole
+        developer on a private, local-first automation platform that turns
+        fragmented exports, statements, and documents into a traceable
+        workflow instead of quietly guessing.
       </p>
     </div>
 
@@ -358,7 +349,6 @@ export default () => html`
       </div>
 
       <div class="project-card">
-        <img class="project-card-img" src="${baitAndSwitchScreenshot}" alt="Bait and Switch fishing app" loading="lazy" />
         <div class="project-card-body">
           <h3>Bait &amp; Switch — Midwest Angler's Log</h3>
           <p>
@@ -375,21 +365,18 @@ export default () => html`
 
       <div class="project-card">
         <div class="project-card-body">
-          <h3>Project Waffles <span class="project-private-tag">Private</span></h3>
+          <h3>Operations Automation Platform <span class="project-private-tag">Private</span></h3>
           <p>
-            A local-first control plane for Day &amp; Night Solar's back office,
-            built around a six-stage pipeline — intake, normalization, loading,
-            reconciliation, attribution, and publication — that turns messy
-            exports and documents into a traceable, evidence-backed workflow.
-            Controlled accounting exports are always staged for human approval,
-            never auto-committed.
+            A local-first back-office control plane built around a staged
+            pipeline — intake, normalization, loading, reconciliation, and
+            publication — that turns messy exports and documents into a
+            traceable, evidence-backed workflow. Sensitive outputs are always
+            staged for human approval, never auto-committed.
           </p>
           <p>
             Current focus: role-scoped AI assistants that coordinate through
-            typed approvals instead of free-for-all access, a single
-            bank-to-books reconciliation matcher replacing several
-            disagreeing ones, and warehouse "contracts" that catch a stale
-            table pretending to be fresh.
+            explicit approvals instead of free-for-all access, and data
+            "contracts" that catch a stale table pretending to be fresh.
           </p>
         </div>
       </div>

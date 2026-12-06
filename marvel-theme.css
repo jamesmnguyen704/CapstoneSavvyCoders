@@ -1,0 +1,462 @@
+/* ==========================================================================
+   Cinemetrics: heavy Marvel theme layer
+   Loaded AFTER style.css. Delete the <link> in index.html to switch it off.
+   Marvel red is the dominant brand colour; gold stays as a secondary accent.
+   ========================================================================== */
+
+:root {
+  --mv-red: #ec1d24;
+  --mv-red-deep: #b3121a;
+  --mv-red-glow: rgba(236, 29, 36, 0.45);
+  --mv-gold: #ffd700;
+  --mv-ink: #0b0b0d;
+
+  --cm-accent: var(--mv-red);
+  --cm-accent-2: var(--mv-gold);
+  --cm-accent-grad: linear-gradient(90deg, var(--mv-red) 0%, var(--mv-red-deep) 60%, var(--mv-gold) 100%);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(236, 29, 36, 0.10), transparent 60%),
+    var(--cm-bg, #0a0a0a);
+}
+
+/* ---- Brand + navigation ------------------------------------------------ */
+.navbar,
+.navbar.scrolled {
+  border-bottom: 3px solid var(--mv-red) !important;
+}
+
+.logo {
+  background: var(--mv-red);
+  color: #fff !important;
+  font-family: "Bebas Neue", Impact, sans-serif !important;
+  font-size: 1.9rem !important;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 0.12em 0.38em 0.04em;
+  border-radius: 2px;
+  -webkit-text-fill-color: #fff;
+  background-clip: border-box;
+  text-shadow: none;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: #fff !important;
+  text-decoration: underline;
+  text-decoration-color: var(--mv-red);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* ---- Headlines: comic-masthead type ------------------------------------ */
+h2,
+.hero-content h1,
+.news-grid-head h2,
+.year-title,
+.marvel-title,
+.marvel-phase-title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.6rem, 6vw, 5.2rem);
+  line-height: 0.95;
+  text-shadow: 0 4px 0 var(--mv-red-deep), 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.news-grid-head::before,
+.tv-row-head::before,
+.year-title::before,
+.marvel-phase-title::before {
+  background: var(--mv-red) !important;
+}
+
+/* ---- Hero: red cinematic scrim + halftone dots ------------------------- */
+.hero-slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(11, 11, 13, 0.92) 0%, rgba(11, 11, 13, 0.55) 45%, rgba(179, 18, 26, 0.18) 100%),
+    radial-gradient(rgba(236, 29, 36, 0.22) 1px, transparent 1.6px) 0 0 / 7px 7px;
+  mix-blend-mode: normal;
+}
+
+.hero-content {
+  z-index: 2;
+}
+
+/* ---- Primary actions: Marvel red, white text --------------------------- */
+.trailer-btn,
+.play-intro-btn,
+.about-cta--primary,
+.auth-btn,
+.theater-zip-btn,
+.nav-right > a[href="/signup"],
+#backToTop {
+  background: linear-gradient(180deg, var(--mv-red) 0%, var(--mv-red-deep) 100%) !important;
+  color: #fff !important;
+  border-color: var(--mv-red) !important;
+  box-shadow: 0 6px 20px var(--mv-red-glow);
+}
+
+.trailer-btn:hover,
+.play-intro-btn:hover,
+.about-cta--primary:hover,
+.auth-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 28px var(--mv-red-glow);
+}
+
+.play-intro-btn .play-icon {
+  background: #fff !important;
+  color: var(--mv-red) !important;
+}
+
+/* Active chips/tabs that sit on an accent background need white text on red */
+.hot-takes-tab--active,
+.card-bookmark--active,
+.tv-chip--active,
+.game-chip--active,
+.discover-chip--active,
+.news-tab.is-active,
+.mylist-tab--active,
+.info-watched-btn--active,
+.info-save-btn--saved,
+.search-item.active,
+.news-pill[data-cat="blockbuster"] {
+  color: #fff !important;
+}
+
+/* ---- Cards: red hover glow --------------------------------------------- */
+.movie-card:hover,
+.show-card:hover,
+.release-card:hover,
+.game-card:hover,
+.theater-card:hover {
+  box-shadow: 0 0 0 2px var(--mv-red), 0 14px 34px var(--mv-red-glow) !important;
+}
+
+/* ---- Progress, scrollbar, footer --------------------------------------- */
+#scrollProgress {
+  background: var(--cm-accent-grad) !important;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--mv-red), var(--mv-red-deep)) !important;
+}
+
+footer,
+.site-footer {
+  border-top: 3px solid var(--mv-red);
+}
+
+/* ---- Home: Marvel spotlight banner ------------------------------------- */
+.mv-spotlight {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 2vw, 1.6rem);
+  margin: clamp(1rem, 2.5vw, 2rem) auto clamp(1.5rem, 3vw, 2.5rem);
+  max-width: min(1300px, 94vw);
+  padding: clamp(0.9rem, 2vw, 1.4rem) clamp(1rem, 3vw, 2rem);
+  border-radius: 4px;
+  color: #fff;
+  text-decoration: none;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1.6px) 0 0 / 8px 8px,
+    linear-gradient(100deg, var(--mv-red-deep) 0%, var(--mv-red) 55%, #ff3b30 100%);
+  box-shadow: 0 10px 40px var(--mv-red-glow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mv-spotlight:hover,
+.mv-spotlight:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 48px var(--mv-red-glow);
+  outline: none;
+}
+
+.mv-spotlight__count {
+  flex: 0 0 auto;
+  min-width: 4.6rem;
+  text-align: center;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  line-height: 0.9;
+  background: var(--mv-ink);
+  border: 2px solid #fff;
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem 0.2rem;
+}
+
+.mv-spotlight__num {
+  display: block;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  color: var(--mv-gold);
+}
+
+.mv-spotlight__unit {
+  display: block;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+}
+
+.mv-spotlight__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mv-spotlight__kicker,
+.mv-spotlight__title,
+.mv-spotlight__sub {
+  display: block;
+}
+
+.mv-spotlight__kicker {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.12em;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+
+.mv-spotlight__title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  margin: 0.1rem 0 0.2rem;
+  text-transform: uppercase;
+}
+
+.mv-spotlight__sub {
+  font-size: 0.95rem;
+  opacity: 0.92;
+}
+
+.mv-spotlight__cta {
+  flex: 0 0 auto;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.08em;
+  font-size: 1.15rem;
+  background: #fff;
+  color: var(--mv-red-deep);
+  padding: 0.5rem 1rem 0.35rem;
+  border-radius: 2px;
+}
+
+@media (max-width: 640px) {
+  .mv-spotlight { flex-wrap: wrap; }
+  .mv-spotlight__cta { width: 100%; text-align: center; }
+}
+
+/* ---- Marvel hub: Road to Secret Wars ----------------------------------- */
+.mv-road {
+  max-width: min(1300px, 94vw);
+  margin: clamp(1.5rem, 4vw, 3rem) auto !important;
+  box-sizing: border-box;
+  width: 100%;
+  padding: clamp(1rem, 2.5vw, 2rem);
+  border-top: 4px solid var(--mv-red);
+  background:
+    radial-gradient(rgba(236, 29, 36, 0.08) 1px, transparent 1.6px) 0 0 / 9px 9px,
+    linear-gradient(180deg, rgba(236, 29, 36, 0.08), rgba(11, 11, 13, 0) 40%);
+}
+
+.mv-road-kicker {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.14em;
+  color: var(--mv-gold);
+  margin: 0;
+}
+
+.mv-road-heading {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  line-height: 1;
+  margin: 0.1rem 0 1.2rem;
+  color: #fff;
+}
+
+.mv-road-line {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 1.6rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.8rem;
+  counter-reset: stop;
+}
+
+.mv-road-stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.9rem 1rem;
+  background: #141416;
+  border: 1px solid #2a2a2e;
+  border-left: 4px solid #555;
+  border-radius: 4px;
+}
+
+.mv-road-stop--upcoming { border-left-color: var(--mv-red); }
+.mv-road-stop--released { border-left-color: var(--mv-gold); opacity: 0.85; }
+
+.mv-road-badge {
+  align-self: flex-start;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.06em;
+  font-size: 1.1rem;
+  padding: 0.1rem 0.5rem 0;
+  border-radius: 2px;
+  background: var(--mv-red);
+  color: #fff;
+}
+
+.mv-road-stop--released .mv-road-badge { background: var(--mv-gold); color: #111; }
+
+.mv-road-title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+  line-height: 1.05;
+}
+
+.mv-road-when { color: #ddd; font-weight: 600; }
+.mv-road-note { color: #9a9aa2; font-size: 0.9rem; }
+
+.mv-road-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.mv-road-card {
+  background: #121214;
+  border: 1px solid #2a2a2e;
+  border-radius: 4px;
+  padding: 1rem 1.1rem;
+  color: #d8d8dc;
+}
+
+.mv-road-card h3 {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 1.5rem;
+  letter-spacing: 0.02em;
+  color: #fff;
+  margin: 0 0 0.6rem;
+  text-transform: none;
+}
+
+.mv-road-card--canon { border-style: dashed; border-color: #4a4a52; }
+
+.mv-tag {
+  display: inline-block;
+  vertical-align: middle;
+  font-family: system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: 2px;
+  margin-left: 0.3rem;
+}
+
+.mv-tag--ok { background: var(--mv-red); color: #fff; }
+.mv-tag--canon { background: #2c2c33; color: #c9c9d1; border: 1px solid #55555e; }
+
+.mv-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.8rem;
+  margin: 0 0 0.7rem;
+}
+
+.mv-facts dt { color: var(--mv-gold); font-weight: 700; }
+.mv-facts dd { margin: 0; }
+
+.mv-list, .mv-watch { margin: 0 0 0.7rem; padding-left: 1.2rem; line-height: 1.45; }
+.mv-watch { columns: 1; font-size: 0.95rem; }
+
+.mv-source { color: #ff6b70; font-size: 0.85rem; }
+.mv-source:hover { color: #fff; }
+
+.mv-road-sub {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: 1.8rem;
+  color: #fff;
+  margin: 1.8rem 0 0.8rem;
+  text-transform: uppercase;
+}
+
+.mv-videos {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(220px, 260px);
+  gap: 0.9rem;
+  overflow-x: auto;
+  padding-bottom: 0.6rem;
+  scroll-snap-type: x mandatory;
+}
+
+.mv-video {
+  scroll-snap-align: start;
+  color: #fff;
+  text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.mv-video-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #1b1b1f;
+  border: 1px solid #2a2a2e;
+}
+
+.mv-video-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.mv-video-play {
+  position: absolute;
+  inset: auto auto 0.5rem 0.5rem;
+  width: 2.2rem;
+  height: 2.2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--mv-red);
+  color: #fff;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 14px var(--mv-red-glow);
+}
+
+.mv-video:hover .mv-video-thumb,
+.mv-video:focus-visible .mv-video-thumb { outline: 2px solid var(--mv-red); }
+
+.mv-video-kind { color: var(--mv-gold); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.mv-video-title { font-weight: 600; line-height: 1.25; }
+
+.mv-road-foot { color: #8a8a92; font-size: 0.85rem; margin: 0.6rem 0 0; }
+
+@media (max-width: 900px) {
+  .mv-road-line, .mv-road-grid { grid-template-columns: 1fr; }
+}
+
+.doom-hero-credit {
+  margin: -0.4rem 0 1rem;
+  font-size: 0.78rem;
+  color: #a9a9b2;
+}
+
+.doom-hero-credit a { color: #ff6b70; }

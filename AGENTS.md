@@ -2,7 +2,7 @@
 
 This file is for any AI system working on or about this repository, in whatever
 form that takes: Claude Code editing the code directly, ChatGPT reviewing it
-from the outside, Muse researching Threads content, or a separate R&D
+from the outside, Muse doing entertainment research for Cinemetrics, or a separate R&D
 conversation exploring future features. If you're Claude Code specifically,
 read `CLAUDE.md` first — it has editor-specific workflow detail this file
 doesn't repeat.
@@ -12,23 +12,39 @@ doesn't repeat.
 Cinemetrics is a movie/TV/games discovery app (vanilla JS frontend, Express +
 MongoDB backend) that's grown a second track: a Marvel-fan-comment bot system,
 and — as of October 2026 — the early stages of a private editorial pipeline
-for researched Marvel news candidates, intended to eventually support
-reviewed, rate-limited posting to a Threads account. **No publishing exists
-yet.** See `docs/architecture.md` for the current system shape and
+for researched Marvel news candidates. Publishing and distribution belong to
+the separate **Social** workspace, outside this repo: Cinemetrics supplies
+human-reviewed `READY` candidates through a manual handoff, and `READY` is
+**not** authorization to publish. **No publishing code exists in this repo.**
+See `docs/architecture.md` for the current system shape and
 `docs/project-status.md` for exactly what's built versus planned.
 
-## The four lanes
+## Ownership boundaries
 
-These are responsibility boundaries for the Cinemetrics Intelligence Machine
-effort, not an assumption that these systems talk to each other directly or
-automatically hand off work.
+These are responsibility boundaries, not an assumption that these systems talk
+to each other directly or automatically hand off work.
+
+| Area | Owns | Does NOT own |
+|---|---|---|
+| **Cinemetrics** (this repo + `cinemetrics-lab`) | Entertainment and Marvel intelligence; movies, TV, news, pop culture; editorial research and content creation (Muse-assisted research included — Muse is a tool here, not an owner); the web app and Big Screen / Android TV app code | Social accounts, publishing, distribution |
+| **Social** (separate workspace) | Accounts, platform integrations, publishing and distribution, audience growth, analytics, monetization. Receives `READY` content via the manual handoff and keeps its own performance data | Cinemetrics editorial intelligence; writing to the editorial queue |
+| **Tech** | TVs, Android TV, Projectivy, devices, installing the APK | Cinemetrics app code |
+| **Gaming** | Gameplay, strategy, loadouts | — (the app only displays game metadata and covers) |
+
+**Decided 2026-12-05:** no engagement or metrics fields are stored in the
+Cinemetrics database; `READY` ≠ authorized to publish.
+
+## Lanes
 
 | Lane | Owner | Does | Does NOT do |
 |---|---|---|---|
-| **Engineering** | Claude Code | Implements, tests, debugs, refactors the actual repo | Decide product direction unilaterally; publish or deploy without explicit authorization |
+| **Engineering** | Claude Code — Cinemetrics Code Main, coordinating Lane 01 (Big Screen / TV) and Lane 02 (Creative Lab / Mission Control / artwork) | Implements, tests, debugs, refactors the actual repo | Decide product direction unilaterally; commit, publish or deploy without explicit authorization |
+| **Coordination** | Claude Chrome — Cinemetrics Main | Relays verified engineering reports to ChatGPT; coordinates with Social | Edit the repo |
 | **HQ / QA** | ChatGPT | Reviews architecture and reported evidence, inspects committed changes, sets acceptance criteria | Edit the repo directly |
-| **Social Intelligence** | Muse | Researches Threads trends, prepares candidate angles, reports engagement | Write to the editorial queue unattended — **no verified unattended write connection exists** as of this writing |
-| **R&D Lab** | A separate, research-only ChatGPT conversation | Explores future features, UI/UX, integrations | Implement anything, or treat its proposals as committed scope |
+| **R&D Lab** | `cinemetrics-lab` experiments and research conversations | Explores future features, UI/UX, integrations | Ship anything to the repo without a reviewed PR |
+
+Reporting chain: lanes → Cinemetrics Code Main → Claude Chrome — Cinemetrics
+Main → ChatGPT → James.
 
 **Rule:** only one lane owns a given code change at a time. Other lanes may
 review and recommend, but don't silently modify the same files another lane

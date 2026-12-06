@@ -10,6 +10,7 @@ This file is auto-loaded at the start of every Claude Code session in this repo.
 - **`docs/decisions.md`** — short log of consequential technical decisions and why, so you don't re-litigate or accidentally undo one.
 - **`docs/bot-comments-handoff.md`** — everything about the Marvel fan-comment bot system (roster, content rules, posting pipeline, rate-limit workaround).
 - **`docs/mcu-storyline.md`** — chronological MCU plot/casting reference, used to ground unreleased-movie bot comments in confirmed facts.
+- **`docs/big-screen.md`** — the `/big-screen` TV mode and the `android-tv/` Projectivy tile APK: what's built, verified TV facts, research (Projectivy, TV Bro, gaming APIs), roadmap, and exact TV/APK instructions.
 - **`docs/ai-research-findings.md`** — the actual findings (not just the prompts) from an external Gemini/ChatGPT research pass on the whole site: what's confirmed-and-fixed, what's recommended-but-not-built, and an explicit "don't bother" list. Check before re-suggesting something already covered here.
 
 ## Multiple sessions run against this repo at once

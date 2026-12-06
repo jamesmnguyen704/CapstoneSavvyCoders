@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Cinemetrics</string>
+    <!-- Production Big Screen. Overridable at launch with `-e url <url>`
+         (remembered), e.g. a LAN dev server during development. -->
+    <string name="default_url">https://capstonesavvycoders.netlify.app/big-screen</string>
+</resources>

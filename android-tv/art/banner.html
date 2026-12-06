@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- Source for res/drawable-xxxhdpi/banner.png (640x360 = Android TV's 320x180 banner @2x)
+     and icon.png. Rendered by android-tv/build.sh via headless Chrome; edit here, not the PNGs. -->
+<html>
+<head>
+<meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@700&display=block" rel="stylesheet" />
+<style>
+  html, body { margin: 0; background: transparent; }
+  .banner {
+    width: 320px; height: 180px; position: relative; overflow: hidden;
+    background:
+      radial-gradient(90% 120% at 100% 0%, rgba(230, 36, 41, 0.55) 0%, transparent 55%),
+      radial-gradient(80% 110% at 0% 100%, rgba(0, 112, 209, 0.55) 0%, transparent 60%),
+      linear-gradient(135deg, #12141f 0%, #05060a 100%);
+    font-family: Inter, sans-serif;
+  }
+  .strip { position: absolute; right: -18px; top: 18px; display: flex; gap: 6px; transform: rotate(-8deg); opacity: .9; }
+  .strip i { width: 34px; height: 50px; border-radius: 4px; background: linear-gradient(160deg, #ffd54a, #b8860b); box-shadow: 0 2px 6px rgba(0,0,0,.6); }
+  .strip i:nth-child(2) { background: linear-gradient(160deg, #e62429, #7a0f12); }
+  .strip i:nth-child(3) { background: linear-gradient(160deg, #0070d1, #002d5a); }
+  .strip i:nth-child(4) { background: linear-gradient(160deg, #44d62c, #136a08); }
+  .name { position: absolute; left: 22px; bottom: 50px; font-family: "Bebas Neue", Impact, sans-serif; font-size: 58px; line-height: .85; color: #ffd54a; letter-spacing: 1.5px; text-shadow: 0 3px 14px rgba(0,0,0,.6); }
+  .tag { position: absolute; left: 24px; bottom: 26px; font-size: 13px; letter-spacing: 5px; color: rgba(245,243,238,.85); }
+  .play { position: absolute; left: 24px; top: 22px; width: 30px; height: 30px; border-radius: 50%; background: #ffd54a; }
+  .play::after { content: ""; position: absolute; left: 11px; top: 8px; border-left: 11px solid #05060a; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+  .icon { width: 96px; height: 96px; margin-top: 8px; border-radius: 22px; position: relative; overflow: hidden;
+    background: radial-gradient(90% 90% at 100% 0%, rgba(230,36,41,.6), transparent 60%), radial-gradient(90% 90% at 0% 100%, rgba(0,112,209,.6), transparent 60%), #0a0b11; }
+  .icon b { position: absolute; inset: 0; display: grid; place-items: center; font-family: "Bebas Neue", Impact, sans-serif; font-weight: 400; font-size: 64px; color: #ffd54a; padding-top: 6px; }
+</style>
+</head>
+<body>
+  <div class="banner" id="banner">
+    <div class="play"></div>
+    <div class="strip"><i></i><i></i><i></i><i></i></div>
+    <div class="name">CINEMETRICS</div>
+    <div class="tag">BIG SCREEN</div>
+  </div>
+  <div class="icon" id="icon"><b>C</b></div>
+</body>
+</html>
