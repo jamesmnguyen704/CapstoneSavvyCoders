@@ -682,13 +682,15 @@ html.bs-active body {
     linear-gradient(0deg, rgba(5, 6, 10, 0.95) 0%, rgba(5, 6, 10, 0) 45%);
 }
 .bs-detail .bs-actions {
-  margin-top: 2.4rem;
+  margin-top: 2rem;
 }
 .bs-detail-body {
   position: absolute;
   left: var(--bs-safe-x);
   right: var(--bs-safe-x);
   top: 7rem;
+  /* Bounded: the content column can never push its buttons off-screen. */
+  bottom: 2.5rem;
   display: flex;
   gap: 4rem;
 }
@@ -713,12 +715,25 @@ html.bs-active body {
 .bs-detail-main {
   flex: 1;
   min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.bs-detail-main > * {
+  flex: none;
+}
+/* If a screen is ever taller than the TV, the cast row gives way first —
+   Back and the other buttons stay fully on screen. */
+.bs-detail-main > .bs-cast {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden;
 }
 .bs-detail .bs-title {
   font-size: 6.4rem;
 }
 .bs-detail .bs-overview {
-  -webkit-line-clamp: 5;
+  -webkit-line-clamp: 4;
   max-width: 62rem;
 }
 .bs-tagline {
@@ -734,7 +749,7 @@ html.bs-active body {
   gap: 0.5rem 1.6rem;
   margin-top: 1.6rem;
   font-size: 1.4rem;
-  max-width: 62rem;
+  max-width: 72rem;
 }
 .bs-facts dt {
   color: var(--bs-faint);
@@ -751,7 +766,7 @@ html.bs-active body {
 .bs-cast {
   display: flex;
   gap: 1.4rem;
-  margin-top: 2rem;
+  margin-top: 1.4rem;
 }
 .bs-cast-member {
   width: 8.4rem;
@@ -760,16 +775,25 @@ html.bs-active body {
   color: var(--bs-dim);
 }
 .bs-cast-member div {
-  width: 7.2rem;
-  height: 7.2rem;
-  margin: 0 auto 0.6rem;
+  width: 6.4rem;
+  height: 6.4rem;
+  margin: 0 auto 0.5rem;
   border-radius: 50%;
   background: #1b1f30 center / cover no-repeat;
 }
 .bs-cast-member b {
-  display: block;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   color: var(--bs-ink);
   font-weight: 600;
+}
+.bs-cast-member span {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 .bs-providers {
   display: flex;
@@ -783,11 +807,12 @@ html.bs-active body {
   border-radius: 0.8rem;
 }
 
+/* Top of the screen, clear of the buttons however tall the content is. */
 .bs-credit {
   position: absolute;
   left: var(--bs-safe-x);
   right: var(--bs-safe-x);
-  bottom: 2rem;
+  top: 2rem;
   margin: 0;
   font-size: 1.05rem;
   color: var(--bs-faint);

@@ -87,6 +87,65 @@ if (run("unmount")) {
   await page.close();
 }
 
+// ---------------------------------------------------------------------------
+// F2 — every detail screen fits the viewport: Back and the other buttons are
+// fully visible and nothing overlaps the TMDB credit line.
+// Row order comes from bigscreen/data.js initialRows().
+// ---------------------------------------------------------------------------
+const ROW = { catchup: 0, ps5: 1, recent: 4, trending: 5, tv: 6, marvel: 7, marvelNews: 8, topRated: 10 };
+const VIEWPORTS = [[960, 540, 2], [1920, 1080, 1], [3840, 2160, 1]];
+async function openDetailAt(page, row, col) {
+  await page.evaluate(({ row, col }) => {
+    document.querySelector(`.bs-card[data-row="${row}"][data-col="${col}"]`)?.click();
+  }, { row, col });
+  await page.waitForSelector(".bs-detail.is-open", { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(3500); // TMDB detail (cast, facts) lands
+}
+async function detailGeometry(page) {
+  return page.evaluate(() => {
+    const vh = innerHeight, vw = innerWidth, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const d = document.querySelector(".bs-detail");
+    if (!d) return null;
+    const r = el => el.getBoundingClientRect();
+    const btns = [...d.querySelectorAll(".bs-btn")].map(r);
+    const credit = d.querySelector(".bs-credit");
+    const cr = credit && r(credit);
+    const overlaps = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+    return {
+      rem, vh, vw,
+      title: d.querySelector(".bs-title")?.textContent,
+      lowestButton: Math.max(...btns.map(b => b.bottom)),
+      buttonsInside: btns.every(b => b.top >= 0 && b.bottom <= vh - 0.5 * rem && b.right <= vw),
+      creditInside: !cr || (cr.bottom <= vh && cr.top >= 0),
+      creditOverlapsButtons: !!cr && btns.some(b => overlaps(b, cr)),
+      mainBottom: Math.max(...[...d.querySelectorAll(".bs-detail-main > *")].filter(e => !e.hidden && e.offsetHeight).map(e => r(e).bottom)),
+      castClipped: (() => { const c = d.querySelector(".bs-cast"); return !!c && c.scrollHeight > c.clientHeight + 1; })(),
+      factsLines: Math.round(r(d.querySelector(".bs-facts")).height / (rem * 1.4 * 1.35))
+    };
+  });
+}
+if (run("detail")) {
+  for (const [w, h, dpr] of VIEWPORTS) {
+    const page = await newPage(w, h, dpr);
+    await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(9000);
+    for (const [label, row, col] of [
+      ["catch-up #1", ROW.catchup, 0], ["catch-up #3", ROW.catchup, 2], ["catch-up #12", ROW.catchup, 11],
+      ["movie (trending)", ROW.trending, 0], ["tv", ROW.tv, 0], ["game", ROW.ps5, 0],
+      ["game (steam stats)", ROW.recent, 0], ["news", ROW.marvelNews, 0], ["top rated", ROW.topRated, 0]
+    ]) {
+      await openDetailAt(page, row, col);
+      const g = await detailGeometry(page);
+      if (!g) { ok(false, `detail ${w}x${h}: ${label} opened`); continue; }
+      ok(g.buttonsInside && !g.creditOverlapsButtons && g.creditInside && !g.castClipped,
+        `detail ${w}x${h}@${dpr}: ${label} fits`,
+        `"${g.title}" lowest button ${(g.lowestButton / g.rem).toFixed(1)}rem of ${(g.vh / g.rem).toFixed(1)}rem${g.creditOverlapsButtons ? ", credit overlaps buttons" : ""}${g.castClipped ? ", cast row clipped" : ""}`);
+      await key(page, "Escape", 1, 700);
+    }
+    await page.close();
+  }
+}
+
 console.log(errors.length ? "\nPAGE ERRORS:\n" + errors.join("\n") : "\nno page errors");
 await browser.close();
 process.exit(failed || errors.length ? 1 : 0);

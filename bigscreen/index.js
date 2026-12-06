@@ -255,8 +255,8 @@ function catchUpMath(items) {
   return `${items.length} films · ${hrs} hrs${pace} · from TMDB cast credits`;
 }
 
-function heroesLine(heroes, max = 5) {
-  const shown = heroes.slice(0, max).map(h => (h.role ? `${h.name} as ${h.role}` : h.name));
+function heroesLine(heroes, max = 5, { roles = true } = {}) {
+  const shown = heroes.slice(0, max).map(h => (roles && h.role ? `${h.name} as ${h.role}` : h.name));
   const more = heroes.length - shown.length;
   return `${shown.join(", ")}${more > 0 ? `, and ${more} more` : ""}`;
 }
@@ -935,7 +935,7 @@ async function fillMovieDetail(item, el) {
   el.querySelector(".bs-meta").innerHTML = metaHtml({ ...item, runtime: d.runtime, rating: d.vote_average || item.rating }) +
     (d.certification ? `<span class="bs-pill">${esc(d.certification)}</span>` : "");
   const facts = [];
-  if (item.catchup) facts.push(["Doomsday cast here", heroesLine(item.catchup.heroes, 12)]);
+  if (item.catchup) facts.push(["Doomsday cast here", heroesLine(item.catchup.heroes, 6, { roles: false })]);
   if (d.genres?.length) facts.push(["Genre", d.genres.map(g => (typeof g === "string" ? g : g.name)).join(" · ")]);
   if (d.director?.name) facts.push(["Director", d.director.name]);
   const streams = d.watchProviders?.stream || [];
@@ -950,7 +950,7 @@ async function fillMovieDetail(item, el) {
     .slice(0, 7)
     .map(
       c => `<div class="bs-cast-member"><div style="${c.profile_path ? `background-image:url('${TMDB}/w185${esc(c.profile_path)}')` : ""}"></div>
-        <b>${esc(c.name)}</b>${esc(String(c.character || "").split("/")[0].trim())}</div>`
+        <b>${esc(c.name)}</b><span>${esc(String(c.character || "").split("/")[0].trim())}</span></div>`
     )
     .join("");
 }
