@@ -6,7 +6,8 @@
 //   - Titles with a film/TV adaptation get a "Watch the adaptation" chip that
 //     opens the existing movie search, tying the page into the rest of the app.
 import html from "html-literal";
-import { GAMES, PLATFORMS, RIGS, UPCOMING } from "./_gamesData";
+import { GAMES, GENERATIONS, PLATFORMS, RIGS, UPCOMING } from "./_gamesData";
+import { releaseState, shelfFor } from "./_releaseState";
 import { gameCoverUrl, assetUrl } from "../services/api";
 import { escapeAttr } from "./_cards";
 
@@ -33,12 +34,15 @@ const ADAPTATIONS = {
   "It Takes Two": "It Takes Two"
 };
 
-function platformBadges(platforms) {
+// `gen` (optional) maps a platform tag to the console generation a source
+// named, e.g. { psn: "ps5" }. Without it the generic PLATFORMS label is shown;
+// a generation is never guessed.
+function platformBadges(platforms, gen) {
   return platforms
     .map(
       p =>
         `<span class="game-badge" data-platform="${escapeAttr(p)}">${escapeAttr(
-          PLATFORMS[p] || p
+          GENERATIONS[gen?.[p]] || PLATFORMS[p] || p
         )}</span>`
     )
     .join("");
@@ -71,7 +75,7 @@ function gameCard(game) {
       </div>
       <div class="game-body">
         <h3 class="game-title">${escapeAttr(game.title)}</h3>
-        <div class="game-badges">${platformBadges(game.platforms)}</div>
+        <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
         ${note ? `<p class="game-note">${escapeAttr(note)}</p>` : ""}
         ${
           adaptation
@@ -192,6 +196,7 @@ export function gameModalContent(key, state) {
   if (!game) return `<p class="game-modal-empty">Couldn't find that one.</p>`;
 
   const isUpcoming = UPCOMING.includes(game);
+  const release = isUpcoming ? releaseState(game) : null;
   const articles = newsForUpcoming(game, state?.news, 8);
   const cover = game.cover ? gameCoverUrl(game.cover) : game.art ? gameCoverUrl(game.art) : null;
   const adaptation = ADAPTATIONS[game.title];
@@ -206,12 +211,12 @@ export function gameModalContent(key, state) {
         }
         <div class="game-modal-head-body">
           <h2 class="game-modal-title">${escapeAttr(game.title)}</h2>
-          <div class="game-badges">${platformBadges(game.platforms)}</div>
+          <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
           ${
             isUpcoming
               ? `<p class="game-modal-release">
-                   <strong>${escapeAttr(STATUS_LABELS[game.status] || game.status)}</strong>
-                   · ${escapeAttr(game.window)}
+                   <strong>${escapeAttr(release.status || STATUS_LABELS[game.status] || game.status)}</strong>
+                   · ${escapeAttr(release.when)}
                  </p>
                  <p class="game-modal-note">${escapeAttr(game.note)}</p>`
               : `<p class="game-modal-release"><strong>In the library</strong></p>`
@@ -229,10 +234,21 @@ export function gameModalContent(key, state) {
   `;
 }
 
+// Cards for what's still ahead. A game whose date has passed leaves the shelf on
+// its own (see _releaseState.js); if nothing is left, say so rather than show an
+// empty box.
+function radarCards(articles) {
+  const shelf = shelfFor(UPCOMING);
+  return shelf.length
+    ? shelf.map(g => radarCard(g, articles)).join("")
+    : `<p class="radar-note">Nothing on the radar right now — everything I was waiting on is out.</p>`;
+}
+
 // Upcoming titles have no box art in the library yet, so these cards lead with
 // the release window instead of a cover.
 function radarCard(game, articles) {
   const related = newsForUpcoming(game, articles);
+  const release = releaseState(game);
 
   return `
     <article
@@ -249,11 +265,11 @@ function radarCard(game, articles) {
           : ""
       }
       <div class="radar-top">
-        <span class="radar-status">${escapeAttr(STATUS_LABELS[game.status] || game.status)}</span>
-        <span class="radar-window">${escapeAttr(game.window)}</span>
+        <span class="radar-status">${escapeAttr(release.status || STATUS_LABELS[game.status] || game.status)}</span>
+        <span class="radar-window">${escapeAttr(release.when)}</span>
       </div>
       <h3 class="radar-title">${escapeAttr(game.title)}</h3>
-      <div class="game-badges">${platformBadges(game.platforms)}</div>
+      <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
       <p class="radar-note">${escapeAttr(game.note)}</p>
       ${
         related.length
@@ -370,7 +386,7 @@ export function renderGamesNews(state) {
   if (el) el.innerHTML = gamesNewsPanel(state);
 
   const radar = document.querySelector("#radarGrid");
-  if (radar) radar.innerHTML = UPCOMING.map(g => radarCard(g, state.news)).join("");
+  if (radar) radar.innerHTML = radarCards(state.news);
 }
 
 function gamesNewsPanel(state) {
@@ -489,7 +505,7 @@ export default state => {
           <span class="radar-sub">What I'm waiting on — dates move, these are the latest I have</span>
         </h2>
         <div class="radar-grid" id="radarGrid">
-          ${UPCOMING.map(g => radarCard(g, state.news)).join("")}
+          ${radarCards(state.news)}
         </div>
       </section>
 
