@@ -143,6 +143,39 @@ export const UPCOMING = [
 ];
 
 export const GAMES = [
+  // ── New arrivals: released 2026, owned (confirmed by James 2026-12-05) ────
+  // Listed first so they appear in the 12-card library preview.
+  // Moved here from the Upcoming shelf once out. Platform = where James owns
+  // it (his rigs: Switch 2, PS5, Razer PC with Steam + PC Game Pass).
+  // Sources: GTA VI Nov 19 2026 (Take-Two); Gears of War: E-Day Oct 6 2026
+  // (xbox.com); Ocarina of Time Nov 5 2026, Switch 2 only (Nintendo Direct).
+  {
+    "title": "Grand Theft Auto VI",
+    "platforms": ["psn"],
+    "gen": { "psn": "ps5" },
+    "released": "2026-11-19",
+    "featured": false,
+    "recalled": false,
+    "cover": null
+  },
+  {
+    "title": "Gears of War: E-Day",
+    "platforms": ["xbox", "steam"],
+    "gen": { "steam": "pc" },
+    "released": "2026-10-06",
+    "featured": false,
+    "recalled": false,
+    "cover": null
+  },
+  {
+    "title": "The Legend of Zelda: Ocarina of Time",
+    "platforms": ["switch"],
+    "gen": { "switch": "switch2" },
+    "released": "2026-11-05",
+    "featured": false,
+    "recalled": false,
+    "cover": null
+  },
   {
     "title": "The Legend of Zelda: Breath of the Wild (Switch 2 Edition)",
     "platforms": [
@@ -739,39 +772,8 @@ export const GAMES = [
     "featured": false,
     "recalled": true,
     "cover": null
-  },
-  // ── Released 2026, owned (confirmed by James 2026-12-05) ──────────────────
-  // Moved here from the Upcoming shelf once out. Platform = where James owns
-  // it (his rigs: Switch 2, PS5, Razer PC with Steam + PC Game Pass).
-  // Sources: GTA VI Nov 19 2026 (Take-Two); Gears of War: E-Day Oct 6 2026
-  // (xbox.com); Ocarina of Time Nov 5 2026, Switch 2 only (Nintendo Direct).
-  {
-    "title": "Grand Theft Auto VI",
-    "platforms": ["psn"],
-    "gen": { "psn": "ps5" },
-    "released": "2026-11-19",
-    "featured": false,
-    "recalled": false,
-    "cover": null
-  },
-  {
-    "title": "Gears of War: E-Day",
-    "platforms": ["xbox", "steam"],
-    "gen": { "steam": "pc" },
-    "released": "2026-10-06",
-    "featured": false,
-    "recalled": false,
-    "cover": null
-  },
-  {
-    "title": "The Legend of Zelda: Ocarina of Time",
-    "platforms": ["switch"],
-    "gen": { "switch": "switch2" },
-    "released": "2026-11-05",
-    "featured": false,
-    "recalled": false,
-    "cover": null
   }
+
 ];
 
 export default GAMES;
