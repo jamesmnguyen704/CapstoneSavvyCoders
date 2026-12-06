@@ -6,6 +6,15 @@ import html from "html-literal";
 import placeholderPoster from "url:../Assets/images/placeholder-poster.jpg";
 import { phaseIDs } from "../shared/mcuPhases.js";
 import { escapeAttr } from "./_cards";
+import {
+  DOOMSDAY_VIDEOS,
+  ROAD_TO_DOOMSDAY,
+  SECRET_WARS,
+  dayLabel,
+  filmState,
+  officialCastEntry,
+  viewerRegion
+} from "./_marvelData";
 
 // Cinematic lead + tagline per phase — drives the per-phase hero blocks.
 const phaseMeta = {
@@ -201,7 +210,7 @@ function releaseLabel(date) {
 
 // The countdown renders its digits server-side-equivalent (at render time) so
 // it is correct without JS; index.js then ticks it live.
-function countdownBlock(releaseDate) {
+function countdownBlock(releaseDate, label = "Doomsday arrives in") {
   if (!releaseDate) return "";
   const target = new Date(`${releaseDate}T00:00:00`);
   const diff = target - new Date();
@@ -213,12 +222,12 @@ function countdownBlock(releaseDate) {
   const pad = n => String(n).padStart(2, "0");
 
   if (released) {
-    return `<div class="doom-countdown doom-countdown--out"><span class="doom-countdown-live">In theaters now</span></div>`;
+    return `<div class="doom-countdown doom-countdown--out"><span class="doom-countdown-live">Now released</span></div>`;
   }
 
   return `
     <div class="doom-countdown" data-countdown="${releaseDate}" role="timer" aria-live="off">
-      <span class="doom-countdown-label">Doomsday arrives in</span>
+      <span class="doom-countdown-label">${escapeAttr(label)}</span>
       <div class="doom-countdown-units">
         <span class="doom-unit"><b data-cd="days">${d}</b><span>days</span></span>
         <span class="doom-sep">:</span>
@@ -235,7 +244,11 @@ function countdownBlock(releaseDate) {
 // Rendered inside the hero banner rather than as its own section — the banner
 // names the film, so the roster belongs with it.
 function assembleWall(dd) {
-  const cast = Array.isArray(dd.cast) ? dd.cast : [];
+  // Only people Marvel has officially announced; TMDB lists extras it hasn't.
+  // The role shown is the official caption, never TMDB's guess.
+  const cast = (Array.isArray(dd.cast) ? dd.cast : [])
+    .map(c => ({ ...c, official: officialCastEntry(c.name) }))
+    .filter(c => c.official);
   if (!cast.length) return "";
 
   return `
@@ -243,7 +256,7 @@ function assembleWall(dd) {
       <div class="doom-cast-rail">
         ${cast
           .map(c => {
-            const role = heroName(c.character);
+            const role = c.official.character || "";
             return `
             <button class="doom-cast-card" type="button" data-person-id="${c.id}" aria-label="${escapeAttr(c.name)}${role ? ` as ${escapeAttr(role)}` : ""}">
               <span class="doom-cast-art">
@@ -300,6 +313,81 @@ function newsBlock(articles) {
   `;
 }
 
+// ── Road to Secret Wars ──────────────────────────────────────────────────────
+// Facts come from views/_marvelData.js (sourced, status-labelled). Comic
+// history is kept in its own visibly-labelled column so it never reads as
+// confirmed film plot.
+function roadStop(key, title, now, region, note) {
+  const { state, days, release } = filmState(key, now, region);
+  const when = release ? `${dayLabel(release.date)}${release.region !== "US" || release.isFallback ? ` (${release.regionName})` : ""}` : "TBA";
+  const badge =
+    state === "UPCOMING" ? `${days} day${days === 1 ? "" : "s"}` : state === "RELEASED" ? "Released" : "TBA";
+  return `
+    <li class="mv-road-stop mv-road-stop--${state.toLowerCase()}">
+      <span class="mv-road-badge">${escapeAttr(badge)}</span>
+      <span class="mv-road-title">${escapeAttr(title)}</span>
+      <span class="mv-road-when">${escapeAttr(when)}</span>
+      ${note ? `<span class="mv-road-note">${escapeAttr(note)}</span>` : ""}
+    </li>`;
+}
+
+function roadToSecretWars(region) {
+  const now = new Date();
+  const sw = SECRET_WARS;
+  return `
+    <section class="mv-road" aria-labelledby="mvRoadTitle">
+      <p class="mv-road-kicker">The Multiverse Saga finale</p>
+      <h2 class="mv-road-heading" id="mvRoadTitle">Road to Secret Wars</h2>
+
+      <ol class="mv-road-line">
+        ${roadStop("bnd", "Spider-Man: Brand New Day", now, region, "Last MCU film before Doomsday")}
+        ${roadStop("doomsday", "Avengers: Doomsday", now, region, "Doom arrives")}
+        ${roadStop("secretWars", "Avengers: Secret Wars", now, region, "The finale")}
+      </ol>
+
+      <div class="mv-road-grid">
+        <article class="mv-road-card">
+          <h3>Avengers: Secret Wars <span class="mv-tag mv-tag--ok">Confirmed</span></h3>
+          <dl class="mv-facts">
+            <dt>Directors</dt><dd>${escapeAttr(sw.directors)}</dd>
+            <dt>Writers</dt><dd>${sw.writers ? escapeAttr(sw.writers) : "TBA"}</dd>
+            <dt>Cast</dt><dd>${sw.confirmedCast.map(escapeAttr).join(", ")}. More to be announced.</dd>
+            <dt>Plot</dt><dd>${sw.synopsis ? escapeAttr(sw.synopsis) : "No official synopsis yet."}</dd>
+          </dl>
+          <ul class="mv-list">${sw.confirmed.map(c => `<li>${escapeAttr(c)}</li>`).join("")}</ul>
+          <a class="mv-source" href="${sw.source}" target="_blank" rel="noopener noreferrer">Source: Marvel.com</a>
+        </article>
+
+        <article class="mv-road-card mv-road-card--canon">
+          <h3>From the comics <span class="mv-tag mv-tag--canon">Comic canon, not confirmed for the film</span></h3>
+          <ul class="mv-list">
+            ${sw.comicCanon.map(([k, v]) => `<li><strong>${escapeAttr(k)}:</strong> ${escapeAttr(v)}</li>`).join("")}
+          </ul>
+        </article>
+
+        <article class="mv-road-card">
+          <h3>Catch up before Doomsday <span class="mv-tag mv-tag--ok">Official Disney+ list</span></h3>
+          <ol class="mv-watch">${ROAD_TO_DOOMSDAY.titles.map(t => `<li>${escapeAttr(t)}</li>`).join("")}</ol>
+          <a class="mv-source" href="${ROAD_TO_DOOMSDAY.source}" target="_blank" rel="noopener noreferrer">Source: Disney+</a>
+        </article>
+      </div>
+
+      <h3 class="mv-road-sub">Official Doomsday trailers &amp; teasers</h3>
+      <div class="mv-videos">
+        ${DOOMSDAY_VIDEOS.map(
+          v => `
+          <a class="mv-video" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer" aria-label="Watch ${escapeAttr(v.title)} on YouTube">
+            <span class="mv-video-thumb"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy" /><span class="mv-video-play" aria-hidden="true">▶</span></span>
+            <span class="mv-video-kind">${escapeAttr(v.kind)} · ${escapeAttr(dayLabel(v.date))}</span>
+            <span class="mv-video-title">${escapeAttr(v.title)}</span>
+          </a>`
+        ).join("")}
+      </div>
+      <p class="mv-road-foot">Videos play on Marvel Entertainment's YouTube channel. Spoiler-free: official marketing only.</p>
+    </section>
+  `;
+}
+
 export default state => {
   const movies = Array.isArray(state.marvel) ? state.marvel : [];
   const phases = groupMoviesByPhase(movies);
@@ -308,9 +396,16 @@ export default state => {
   // back to the row inside the phase dataset if that call hasn't landed yet.
   const dd = state.doomsday || movies.find(m => m && m.id === 1003596) || null;
 
-  const meta = dd
-    ? [releaseLabel(dd.release_date), runtimeLabel(dd.runtime), dd.status].filter(Boolean)
-    : [];
+  // Region-aware date (research §4.1): a UK viewer counts to Dec 16; anyone
+  // without a confirmed regional date sees the US date, labelled as such.
+  const region = viewerRegion();
+  const ddState = filmState("doomsday", new Date(), region);
+  const ddRel = ddState.release;
+  const ddDate = ddRel ? ddRel.date : dd && dd.release_date;
+  const ddDateLabel = ddRel ? `${dayLabel(ddRel.date)} (${ddRel.regionName})` : releaseLabel(ddDate);
+  // PG-13 is confirmed; the runtime is not final (TMDB 152 min vs a reported
+  // 165), so it isn't shown.
+  const meta = dd ? [ddDateLabel, "PG-13", dd.status].filter(Boolean) : [];
 
   return html`
     <section class="marvel-hero-cinematic doom-hero">
@@ -347,7 +442,7 @@ export default state => {
                 ? `<p class="doom-hero-meta">${meta.map(m => `<span>${escapeAttr(m)}</span>`).join("")}</p>`
                 : ""
             }
-            ${countdownBlock(dd.release_date)}
+            ${countdownBlock(ddDate, ddRel && ddRel.isFallback ? "Doomsday arrives in (US date)" : "Doomsday arrives in")}
             ${dd.overview ? `<p class="marvel-hero-tagline doom-hero-overview">${escapeAttr(dd.overview)}</p>` : ""}
             <div class="marvel-hero-actions">
               <button class="trailer-btn hero-btn" data-id="${dd.id}">▶ Watch Trailer</button>
@@ -366,6 +461,8 @@ export default state => {
         `}
       ${dd ? assembleWall(dd) : ""}
     </section>
+
+    ${roadToSecretWars(region)}
 
     ${newsBlock(state.news)}
 
