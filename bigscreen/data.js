@@ -23,6 +23,21 @@ import { GAMES, RIGS, PLATFORMS } from "../views/_gamesData";
 
 export const TMDB = "https://image.tmdb.org/t/p";
 const img = (size, path) => (path ? `${TMDB}/${size}${path}` : null);
+
+// Which TMDB size to request for full-screen backdrops. TMDB offers w300, w780,
+// w1280 and original (no w1920), so the choice is about memory as much as
+// sharpness: 'original' is typically 1920x1080 but can be 3840x2160, ~33 MB
+// decoded, and the TV has ~600 MB free. Policy: w1280 up to a 1920px-wide
+// panel (the TCL's 1080p WebView, 1080p desktops), original only above that
+// (4K monitors). `?bd=w780|w1280|original` overrides it so on-TV memory trials
+// need no rebuild.
+export function backdropSize() {
+  const forced = new URLSearchParams(location.search).get("bd");
+  if (forced === "w780" || forced === "w1280" || forced === "original") return forced;
+  const px = innerWidth * (window.devicePixelRatio || 1);
+  return px <= 780 ? "w780" : px <= 1920 ? "w1280" : "original";
+}
+const backdropImg = path => img(backdropSize(), path);
 const year = d => (d ? String(d).slice(0, 4) : "");
 
 // ---- normalizers: everything on screen is one of these shapes -------------
@@ -35,7 +50,7 @@ export function movieItem(m, extra = {}) {
     title: m.title || m.name || "Untitled",
     overview: m.overview || "",
     poster: img("w342", m.poster_path),
-    backdrop: img("w1280", m.backdrop_path),
+    backdrop: backdropImg(m.backdrop_path),
     year: year(m.release_date),
     releaseDate: m.release_date || null,
     rating: m.vote_count > 20 || m.vote_average > 0 ? m.vote_average : null,
@@ -51,7 +66,7 @@ function tvItem(s) {
     title: s.name || s.title || "Untitled",
     overview: s.overview || "",
     poster: img("w342", s.poster_path),
-    backdrop: img("w1280", s.backdrop_path),
+    backdrop: backdropImg(s.backdrop_path),
     year: year(s.first_air_date),
     rating: s.vote_average || null
   };
@@ -337,8 +352,8 @@ export async function loadFeatured() {
   if (dd && dd.id) {
     return {
       ...movieItem(dd),
-      backdrop: img("w1280", dd.backdrop_path),
-      backdrops: (dd.backdrops || []).slice(0, 6).map(p => img("w1280", p)),
+      backdrop: backdropImg(dd.backdrop_path),
+      backdrops: (dd.backdrops || []).slice(0, 6).map(p => backdropImg(p)),
       tagline: dd.tagline || "",
       runtime: dd.runtime || null,
       trailerKey: dd.trailer?.key || null,

@@ -146,6 +146,74 @@ if (run("detail")) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// F3 / F4 — image sharpness. Reports how far each on-screen image is stretched
+// (painted device px / natural px) and asserts the size policy.
+// ---------------------------------------------------------------------------
+async function imageScales(page, scope) {
+  return page.evaluate(async scope => {
+    const dpr = devicePixelRatio || 1;
+    const natural = url =>
+      new Promise(res => {
+        const im = new Image();
+        im.onload = () => res([im.naturalWidth, im.naturalHeight]);
+        im.onerror = () => res([0, 0]);
+        im.src = url;
+      });
+    const out = [];
+    for (const [name, sel] of Object.entries(scope)) {
+      const el = document.querySelector(sel);
+      const m = el && /url\("?([^")]+)"?\)/.exec(getComputedStyle(el).backgroundImage || "");
+      const url = m && m[1];
+      if (!url) {
+        out.push({ name, missing: true });
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      const [nw, nh] = await natural(url);
+      const contain = /contain/.test(getComputedStyle(el).backgroundSize);
+      const sx = (r.width * dpr) / nw;
+      const sy = (r.height * dpr) / nh;
+      out.push({
+        name,
+        token: (/\/t\/p\/(w\d+|original)\//.exec(url) || [])[1] || "other",
+        natural: nw + "x" + nh,
+        ratio: r.height / r.width,
+        upscale: +(contain ? Math.min(sx, sy) : Math.max(sx, sy)).toFixed(2)
+      });
+    }
+    return out;
+  }, scope);
+}
+if (run("images")) {
+  const EXPECT = { "960x540@2": "w1280", "1920x1080@1": "w1280", "3840x2160@1": "original" };
+  for (const [w, h, dpr] of VIEWPORTS) {
+    const label = `${w}x${h}@${dpr}`;
+    const page = await newPage(w, h, dpr);
+    await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(9000);
+    const hero = (await imageScales(page, { hero: ".bs-backdrop-layer.is-on" }))[0];
+    ok(!hero.missing && hero.token === EXPECT[label], `images ${label}: hero backdrop follows the size policy`,
+      `${hero.token}, ${hero.natural} -> upscale ${hero.upscale}x (expected ${EXPECT[label]})`);
+    await openDetailAt(page, ROW.trending, 0);
+    const [poster, bd] = await imageScales(page, { poster: ".bs-detail-poster", backdrop: ".bs-detail .bs-backdrop-layer" });
+    ok(!poster.missing && Math.abs(poster.ratio - 1.5) < 0.03, `images ${label}: detail poster is not stretched`,
+      poster.missing ? "no poster" : `height/width ${poster.ratio.toFixed(2)} (want 1.50)`);
+    ok(!poster.missing && poster.upscale <= 1.15, `images ${label}: detail poster is sharp`,
+      poster.missing ? "" : `${poster.token}, ${poster.natural} -> upscale ${poster.upscale}x`);
+    console.log(`INFO  images ${label}: detail backdrop ${bd.token} ${bd.natural} -> upscale ${bd.upscale}x`);
+    await page.close();
+  }
+  // The override used for on-TV memory trials.
+  const page = await newPage(960, 540, 2);
+  await page.goto(BASE + "/big-screen?bd=original", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(9000);
+  const o = (await imageScales(page, { hero: ".bs-backdrop-layer.is-on" }))[0];
+  ok(!o.missing && o.token === "original", "images: ?bd=original override selects the original size",
+    `${o.token}, ${o.natural} -> upscale ${o.upscale}x`);
+  await page.close();
+}
+
 console.log(errors.length ? "\nPAGE ERRORS:\n" + errors.join("\n") : "\nno page errors");
 await browser.close();
 process.exit(failed || errors.length ? 1 : 0);
