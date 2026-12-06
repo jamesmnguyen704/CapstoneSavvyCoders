@@ -77,10 +77,6 @@ h2,
 }
 
 /* ---- Hero: red cinematic scrim + halftone dots ------------------------- */
-.hero-slide {
-  position: relative;
-}
-
 .hero-slide::before {
   content: "";
   position: absolute;
@@ -214,6 +210,12 @@ footer,
 .mv-spotlight__text {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.mv-spotlight__kicker,
+.mv-spotlight__title,
+.mv-spotlight__sub {
+  display: block;
 }
 
 .mv-spotlight__kicker {
