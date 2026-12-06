@@ -218,8 +218,26 @@ export function initialRows() {
 // One fetch each, shared by the hero, the Marvel row and the catch-up guide.
 let doomsdayP = null;
 let mcuP = null;
-const doomsday = () => (doomsdayP ||= fetchDoomsday().catch(() => null));
-const mcuMovies = () => (mcuP ||= fetchMarvelMovies().catch(() => []));
+// Shared between rows, but a failed or empty answer must not stick: the row
+// retry logic would otherwise re-await the same dead promise forever. A hung
+// request is cut loose after FEED_TIMEOUT_MS for the same reason.
+export const FEED_TIMEOUT_MS = 15000;
+export const withTimeout = (promise, ms, fallback) =>
+  Promise.race([promise, new Promise(resolve => setTimeout(() => resolve(fallback), ms))]);
+const doomsday = () =>
+  (doomsdayP ||= withTimeout(fetchDoomsday(), FEED_TIMEOUT_MS, null)
+    .catch(() => null)
+    .then(dd => {
+      if (!dd?.id) doomsdayP = null;
+      return dd;
+    }));
+const mcuMovies = () =>
+  (mcuP ||= withTimeout(fetchMarvelMovies(), FEED_TIMEOUT_MS, [])
+    .catch(() => [])
+    .then(list => {
+      if (!list?.length) mcuP = null;
+      return list || [];
+    }));
 
 // Doomsday Catch-Up: which released MCU films feature the most of the
 // Doomsday cast. Built only from TMDB credits — each billed Doomsday actor's
@@ -296,9 +314,13 @@ export const rowLoaders = {
 const wireCache = {};
 async function wire(tab) {
   if (!wireCache[tab]) {
-    wireCache[tab] = fetchNewsTab(tab)
+    wireCache[tab] = withTimeout(fetchNewsTab(tab), FEED_TIMEOUT_MS, [])
       .then(list => list.filter(a => a.image && a.title).slice(0, 16).map(a => newsItem(a, tab)))
-      .catch(() => []);
+      .catch(() => [])
+      .then(items => {
+        if (!items.length) delete wireCache[tab]; // do not cache a failure
+        return items;
+      });
   }
   return wireCache[tab];
 }

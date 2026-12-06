@@ -25,6 +25,30 @@ import {
   backlogPool
 } from "./data";
 
+// Feed loading. A row still on skeletons after ROW_TIMEOUT_MS flips to a
+// retry state (a cold backend can take a minute to wake; a hung feed must
+// never leave a permanent skeleton), then retries with backoff. A late answer
+// from any attempt is still accepted.
+const ROW_TIMEOUT_MS = 12000;
+const RETRY_DELAYS_MS = [8000, 20000, 45000];
+// The last featured premiere is cached so a cold start paints the real hero
+// at once. Public TMDB metadata only; ignored once it is a few days old.
+const FEATURED_CACHE_KEY = "bs.featured.v1";
+const FEATURED_CACHE_MAX_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function readFeaturedCache() {
+  try {
+    const hit = JSON.parse(localStorage.getItem(FEATURED_CACHE_KEY) || "null");
+    if (hit && hit.f && hit.f.title && Date.now() - hit.at < FEATURED_CACHE_MAX_AGE_MS) return hit.f;
+  } catch {}
+  return null;
+}
+function writeFeaturedCache(f) {
+  try {
+    localStorage.setItem(FEATURED_CACHE_KEY, JSON.stringify({ at: Date.now(), f }));
+  } catch {}
+}
+
 const CHIPS = [
   { id: "roulette", icon: "fa-dice", label: "Roulette" },
   { id: "backlog", icon: "fa-shuffle", label: "Backlog" },
@@ -66,7 +90,7 @@ export function mountBigScreen({ navigate } = {}) {
     root,
     el: null,
     rows: initialRows(),
-    featured: null,
+    featured: readFeaturedCache(),
     focus: { zone: "hero", row: 0 },
     cols: { nav: 0, hero: 0 },
     layers: [],
@@ -110,30 +134,69 @@ export function mountBigScreen({ navigate } = {}) {
   // Paint the static game rows immediately with a game as the stand-in
   // hero, then upgrade to the real featured premiere once it lands.
   applyFocus();
+  loadFeaturedWithRetry();
+  S.rows.forEach((_, i) => loadRow(i));
+}
+
+function scheduleRetry(attempt, again) {
+  if (!S || attempt >= RETRY_DELAYS_MS.length) return false;
+  S.timers.push(setTimeout(() => S && again(attempt + 1), RETRY_DELAYS_MS[attempt]));
+  return true;
+}
+
+function loadFeaturedWithRetry(attempt = 0) {
+  let settled = false;
+  let retried = false;
+  const retry = () => {
+    if (retried || settled) return;
+    retried = true;
+    scheduleRetry(attempt, loadFeaturedWithRetry);
+  };
+  S.timers.push(setTimeout(retry, ROW_TIMEOUT_MS));
   loadFeatured()
+    .catch(() => null)
     .then(f => {
       if (!S) return;
+      if (!f) return retry();
+      if (settled || S.featuredFresh) return;
+      settled = true;
+      S.featuredFresh = true;
       S.featured = f;
+      writeFeaturedCache(f);
+      S.heroKey = null; // fresh data may differ from the cached copy shown so far
       // The catch-up row's "hrs a night before <premiere>" needs the date.
       const cu = S.rows.findIndex(r => r.id === "catchup");
       if (cu >= 0 && !S.rows[cu].loading) renderRow(cu);
       if (S.focus.zone !== "row") applyFocus({ quiet: true });
-    })
-    .catch(() => {});
+    });
+}
 
-  S.rows.forEach((row, i) => {
-    const loader = rowLoaders[row.id];
-    if (!loader) return;
-    loader()
-      .catch(() => [])
-      .then(items => {
-        if (!S) return;
-        row.items = Array.isArray(items) ? items : [];
-        row.loading = false;
-        renderRow(i);
-        applyFocus({ quiet: true });
-      });
-  });
+function loadRow(i, attempt = 0) {
+  const row = S.rows[i];
+  const loader = rowLoaders[row.id];
+  if (!loader) return; // static rows (the game library) have nothing to fetch
+  let retried = false;
+  const retry = () => {
+    if (retried || !S || row.items.length) return;
+    retried = true;
+    row.loading = false; // skeleton -> retry state; never a permanent skeleton
+    row.retrying = scheduleRetry(attempt, n => loadRow(i, n));
+    renderRow(i);
+    applyFocus({ quiet: true });
+  };
+  S.timers.push(setTimeout(retry, ROW_TIMEOUT_MS));
+  Promise.resolve()
+    .then(loader)
+    .catch(() => [])
+    .then(items => {
+      if (!S || row.items.length) return;
+      if (!Array.isArray(items) || !items.length) return retry();
+      row.items = items;
+      row.loading = false;
+      row.retrying = false;
+      renderRow(i);
+      applyFocus({ quiet: true });
+    });
 }
 
 export function unmountBigScreen() {
@@ -230,7 +293,7 @@ function renderRow(i) {
   if (row.loading) {
     body = `<div class="bs-track">${Array.from({ length: 9 }, () => `<div class="bs-card ${row.kind === "wide" ? "bs-card--wide" : ""} bs-card--skeleton"></div>`).join("")}</div>`;
   } else if (!count) {
-    body = `<div class="bs-row-empty">Couldn't reach this feed right now — it'll be back on the next visit.</div>`;
+    body = `<div class="bs-row-empty">${row.retrying ? "Couldn't reach this feed yet — trying again…" : "Couldn't reach this feed right now — it'll be back on the next visit."}</div>`;
   } else {
     body = `<div class="bs-track">${row.items.map((item, c) => cardHtml(item, row, i, c)).join("")}</div>`;
   }
@@ -464,8 +527,9 @@ function showFeaturedHero() {
   if (!f) {
     // Featured still loading (or failed): lead with the first game so the
     // screen is never empty — the library is static and always there.
-    const g = S.rows[0]?.items[0];
-    if (g) showItemHero(g, S.rows[0], { asFeatured: true });
+    const row = S.rows.find(r => r.items[0]?.type === "game");
+    if (row) showItemHero(row.items[0], row, { asFeatured: true });
+    else setHeroText({ kicker: "Cinemetrics", title: "Loading…", overview: "Pulling tonight's premieres and your game library." });
     return;
   }
   if (S.heroKey === `featured:${f.key}`) return;

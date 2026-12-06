@@ -323,6 +323,90 @@ if (run("text")) {
   }
 }
 
+// ---------------------------------------------------------------------------
+// F6 — cold backend and hung feeds. The API (port 3000) is held open without
+// answering, which is what a sleeping Render instance looks like to the page.
+//   a) never an empty hero: content within 5 s even with nothing cached
+//   b) a cached featured premiere paints immediately on the next visit
+//   c) rows leave their skeletons for a retry state within ~12 s
+//   d) a feed that answers late (after that) still fills the row in
+// ---------------------------------------------------------------------------
+const API_ROWS = [0, 5, 6, 7, 8, 9, 10, 11]; // catchup trending tv marvel marvelNews upcoming topRated gamingNews
+const rowState = (page, rows) =>
+  page.evaluate(
+    rows =>
+      rows.map(r => {
+        const el = document.querySelector(`.bs-row[data-row="${r}"]`);
+        return {
+          row: r,
+          skeletons: el ? el.querySelectorAll(".bs-card--skeleton").length : -1,
+          cards: el ? el.querySelectorAll(".bs-card:not(.bs-card--skeleton)").length : -1,
+          message: el?.querySelector(".bs-row-empty")?.textContent || ""
+        };
+      }),
+    rows
+  );
+const heroTitle = page => page.evaluate(() => document.querySelector(".bs-title")?.textContent.trim() || "");
+if (run("feeds")) {
+  const ctxOpts = { viewport: { width: 960, height: 540 }, deviceScaleFactor: 2 };
+  // Requests wait until `wakeAfterMs` has passed since the route was set up
+  // (a sleeping Render instance), then go straight through.
+  const hold = async (context, wakeAfterMs) => {
+    const wakeAt = Date.now() + wakeAfterMs;
+    await context.route("http://localhost:3000/**", route =>
+      wakeAfterMs === Infinity ? undefined : setTimeout(() => route.continue().catch(() => {}), Math.max(0, wakeAt - Date.now()))
+    );
+  };
+
+  // a) cold backend, nothing cached
+  let ctx = await browser.newContext(ctxOpts);
+  await hold(ctx, Infinity);
+  let page = await ctx.newPage();
+  page.on("pageerror", e => errors.push(`pageerror (feeds a): ${e.message}`));
+  await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(5000);
+  const t5 = await heroTitle(page);
+  ok(t5.length > 0, "feeds: hero is never empty on a cold backend (5 s, nothing cached)", `"${t5}"`);
+  await page.waitForTimeout(9000); // 14 s in
+  const st = await rowState(page, API_ROWS);
+  const stuck = st.filter(r => r.skeletons > 0);
+  ok(stuck.length === 0, "feeds: no permanent skeletons — hung rows reach a retry state by 14 s", stuck.length ? `still skeletons: rows ${stuck.map(r => r.row).join(",")}` : `${st.length} rows: "${st[1].message}"`);
+  ok(st.every(r => /trying again|Couldn.t reach/.test(r.message)), "feeds: each hung row says what is happening");
+  await ctx.close();
+
+  // b) cached premiere on the next cold visit (same browser profile = same localStorage)
+  ctx = await browser.newContext(ctxOpts);
+  page = await ctx.newPage();
+  page.on("pageerror", e => errors.push(`pageerror (feeds b): ${e.message}`));
+  await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(9000);
+  const fresh = await heroTitle(page);
+  await page.close();
+  await ctx.route("http://localhost:3000/**", () => {}); // from now on the backend is "asleep"
+  page = await ctx.newPage();
+  page.on("pageerror", e => errors.push(`pageerror (feeds b2): ${e.message}`));
+  await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(2500);
+  const cached = await heroTitle(page);
+  ok(fresh.length > 0 && cached === fresh, "feeds: cached featured premiere paints immediately while the backend is asleep", `fresh "${fresh}" / cold "${cached}"`);
+  await ctx.close();
+
+  // c/d) backend wakes up 16 s after the page opens: skeletons flip to a retry state, then the data lands
+  ctx = await browser.newContext(ctxOpts);
+  page = await ctx.newPage();
+  await hold(ctx, 16000);
+  page.on("pageerror", e => errors.push(`pageerror (feeds d): ${e.message}`));
+  await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+  await page.waitForTimeout(14000);
+  const mid = await rowState(page, API_ROWS);
+  ok(mid.every(r => r.skeletons === 0), "feeds: while the backend is slow (14 s) rows show a retry state, not skeletons");
+  await page.waitForTimeout(22000);
+  const late = await rowState(page, API_ROWS);
+  const empty = late.filter(r => r.cards === 0);
+  ok(empty.length <= 1, "feeds: rows fill in once a slow backend finally answers", empty.length ? `still empty: rows ${empty.map(r => r.row).join(",")}` : `${late.filter(r => r.cards > 0).length}/${late.length} rows populated`);
+  await ctx.close();
+}
+
 console.log(errors.length ? "\nPAGE ERRORS:\n" + errors.join("\n") : "\nno page errors");
 await browser.close();
 process.exit(failed || errors.length ? 1 : 0);
