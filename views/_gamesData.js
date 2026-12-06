@@ -148,6 +148,7 @@ export const GAMES = [
     "platforms": [
       "switch"
     ],
+    "gen": { "switch": "switch2" },
     "featured": true,
     "recalled": false,
     "cover": "zelda-botw.jpg"
@@ -157,6 +158,7 @@ export const GAMES = [
     "platforms": [
       "switch"
     ],
+    "gen": { "switch": "switch2" },
     "featured": true,
     "recalled": false,
     "cover": "zelda-totk.jpg"
