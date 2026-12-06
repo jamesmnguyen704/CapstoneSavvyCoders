@@ -1,0 +1,254 @@
+/* ==========================================================================
+   Cinemetrics: heavy Marvel theme layer
+   Loaded AFTER style.css. Delete the <link> in index.html to switch it off.
+   Marvel red is the dominant brand colour; gold stays as a secondary accent.
+   ========================================================================== */
+
+:root {
+  --mv-red: #ec1d24;
+  --mv-red-deep: #b3121a;
+  --mv-red-glow: rgba(236, 29, 36, 0.45);
+  --mv-gold: #ffd700;
+  --mv-ink: #0b0b0d;
+
+  --cm-accent: var(--mv-red);
+  --cm-accent-2: var(--mv-gold);
+  --cm-accent-grad: linear-gradient(90deg, var(--mv-red) 0%, var(--mv-red-deep) 60%, var(--mv-gold) 100%);
+}
+
+body {
+  background:
+    radial-gradient(1200px 600px at 85% -10%, rgba(236, 29, 36, 0.10), transparent 60%),
+    var(--cm-bg, #0a0a0a);
+}
+
+/* ---- Brand + navigation ------------------------------------------------ */
+.navbar,
+.navbar.scrolled {
+  border-bottom: 3px solid var(--mv-red) !important;
+}
+
+.logo {
+  background: var(--mv-red);
+  color: #fff !important;
+  font-family: "Bebas Neue", Impact, sans-serif !important;
+  font-size: 1.9rem !important;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  padding: 0.12em 0.38em 0.04em;
+  border-radius: 2px;
+  -webkit-text-fill-color: #fff;
+  background-clip: border-box;
+  text-shadow: none;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: #fff !important;
+  text-decoration: underline;
+  text-decoration-color: var(--mv-red);
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+}
+
+/* ---- Headlines: comic-masthead type ------------------------------------ */
+h2,
+.hero-content h1,
+.news-grid-head h2,
+.year-title,
+.marvel-title,
+.marvel-phase-title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.hero-content h1 {
+  font-size: clamp(2.6rem, 6vw, 5.2rem);
+  line-height: 0.95;
+  text-shadow: 0 4px 0 var(--mv-red-deep), 0 10px 30px rgba(0, 0, 0, 0.8);
+}
+
+.news-grid-head::before,
+.tv-row-head::before,
+.year-title::before,
+.marvel-phase-title::before {
+  background: var(--mv-red) !important;
+}
+
+/* ---- Hero: red cinematic scrim + halftone dots ------------------------- */
+.hero-slide {
+  position: relative;
+}
+
+.hero-slide::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(11, 11, 13, 0.92) 0%, rgba(11, 11, 13, 0.55) 45%, rgba(179, 18, 26, 0.18) 100%),
+    radial-gradient(rgba(236, 29, 36, 0.22) 1px, transparent 1.6px) 0 0 / 7px 7px;
+  mix-blend-mode: normal;
+}
+
+.hero-content {
+  z-index: 2;
+}
+
+/* ---- Primary actions: Marvel red, white text --------------------------- */
+.trailer-btn,
+.play-intro-btn,
+.about-cta--primary,
+.auth-btn,
+.theater-zip-btn,
+.nav-right > a[href="/signup"],
+#backToTop {
+  background: linear-gradient(180deg, var(--mv-red) 0%, var(--mv-red-deep) 100%) !important;
+  color: #fff !important;
+  border-color: var(--mv-red) !important;
+  box-shadow: 0 6px 20px var(--mv-red-glow);
+}
+
+.trailer-btn:hover,
+.play-intro-btn:hover,
+.about-cta--primary:hover,
+.auth-btn:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 8px 28px var(--mv-red-glow);
+}
+
+.play-intro-btn .play-icon {
+  background: #fff !important;
+  color: var(--mv-red) !important;
+}
+
+/* Active chips/tabs that sit on an accent background need white text on red */
+.hot-takes-tab--active,
+.card-bookmark--active,
+.tv-chip--active,
+.game-chip--active,
+.discover-chip--active,
+.news-tab.is-active,
+.mylist-tab--active,
+.info-watched-btn--active,
+.info-save-btn--saved,
+.search-item.active,
+.news-pill[data-cat="blockbuster"] {
+  color: #fff !important;
+}
+
+/* ---- Cards: red hover glow --------------------------------------------- */
+.movie-card:hover,
+.show-card:hover,
+.release-card:hover,
+.game-card:hover,
+.theater-card:hover {
+  box-shadow: 0 0 0 2px var(--mv-red), 0 14px 34px var(--mv-red-glow) !important;
+}
+
+/* ---- Progress, scrollbar, footer --------------------------------------- */
+#scrollProgress {
+  background: var(--cm-accent-grad) !important;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--mv-red), var(--mv-red-deep)) !important;
+}
+
+footer,
+.site-footer {
+  border-top: 3px solid var(--mv-red);
+}
+
+/* ---- Home: Marvel spotlight banner ------------------------------------- */
+.mv-spotlight {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.8rem, 2vw, 1.6rem);
+  margin: clamp(1rem, 2.5vw, 2rem) auto 0;
+  max-width: min(1300px, 94vw);
+  padding: clamp(0.9rem, 2vw, 1.4rem) clamp(1rem, 3vw, 2rem);
+  border-radius: 4px;
+  color: #fff;
+  text-decoration: none;
+  background:
+    radial-gradient(rgba(255, 255, 255, 0.10) 1px, transparent 1.6px) 0 0 / 8px 8px,
+    linear-gradient(100deg, var(--mv-red-deep) 0%, var(--mv-red) 55%, #ff3b30 100%);
+  box-shadow: 0 10px 40px var(--mv-red-glow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.mv-spotlight:hover,
+.mv-spotlight:focus-visible {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 48px var(--mv-red-glow);
+  outline: none;
+}
+
+.mv-spotlight__count {
+  flex: 0 0 auto;
+  min-width: 4.6rem;
+  text-align: center;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  line-height: 0.9;
+  background: var(--mv-ink);
+  border: 2px solid #fff;
+  border-radius: 3px;
+  padding: 0.35rem 0.6rem 0.2rem;
+}
+
+.mv-spotlight__num {
+  display: block;
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  color: var(--mv-gold);
+}
+
+.mv-spotlight__unit {
+  display: block;
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+}
+
+.mv-spotlight__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.mv-spotlight__kicker {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.12em;
+  font-size: 0.95rem;
+  opacity: 0.9;
+}
+
+.mv-spotlight__title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(1.6rem, 3.6vw, 2.6rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  margin: 0.1rem 0 0.2rem;
+  text-transform: uppercase;
+}
+
+.mv-spotlight__sub {
+  font-size: 0.95rem;
+  opacity: 0.92;
+}
+
+.mv-spotlight__cta {
+  flex: 0 0 auto;
+  font-family: "Bebas Neue", Impact, sans-serif;
+  letter-spacing: 0.08em;
+  font-size: 1.15rem;
+  background: #fff;
+  color: var(--mv-red-deep);
+  padding: 0.5rem 1rem 0.35rem;
+  border-radius: 2px;
+}
+
+@media (max-width: 640px) {
+  .mv-spotlight { flex-wrap: wrap; }
+  .mv-spotlight__cta { width: 100%; text-align: center; }
+}

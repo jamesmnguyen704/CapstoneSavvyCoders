@@ -28,6 +28,28 @@ function availabilityBadge(movie) {
   `;
 }
 
+// Marvel spotlight: a live day count to Avengers: Doomsday (2026-12-18).
+// Once the film is out, it switches to "Now playing".
+const DOOMSDAY_DATE = "2026-12-18";
+function marvelSpotlight() {
+  const days = Math.ceil((new Date(`${DOOMSDAY_DATE}T00:00:00`) - new Date()) / 86400000);
+  const released = days <= 0;
+  return `
+    <a class="mv-spotlight" href="/marvel" data-navigo aria-label="Open the Marvel hub">
+      <span class="mv-spotlight__count" aria-hidden="true">
+        <span class="mv-spotlight__num">${released ? "NOW" : days}</span>
+        <span class="mv-spotlight__unit">${released ? "PLAYING" : days === 1 ? "DAY" : "DAYS"}</span>
+      </span>
+      <span class="mv-spotlight__text">
+        <span class="mv-spotlight__kicker">Marvel Studios · Cinemetrics Marvel Hub</span>
+        <span class="mv-spotlight__title">Avengers: Doomsday</span>
+        <span class="mv-spotlight__sub">${released ? "In theaters now. Reviews, news and the MCU timeline." : "In theaters December 18. Catch up on the MCU before it lands."}</span>
+      </span>
+      <span class="mv-spotlight__cta">Enter the Marvel Hub →</span>
+    </a>
+  `;
+}
+
 export default st => {
   const heroMovies = st.trending ? st.trending.slice(0, 5) : [];
 
@@ -70,6 +92,8 @@ export default st => {
           </div>
         `}
     </section>
+
+    ${marvelSpotlight()}
 
     <section id="browse-all">
       ${browseAllSection(st.movies || {})}
