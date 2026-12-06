@@ -11,6 +11,7 @@ import placeholderPoster from "url:../Assets/images/placeholder-poster.jpg";
 import { browseAllSection } from "./movies";
 import { movieNewsSection } from "./news";
 import { escapeAttr } from "./_cards";
+import { dayLabel, filmState, viewerRegion } from "./_marvelData";
 
 // "Playing in theaters" vs "Now streaming on Netflix" — the backend tags each
 // trending title by checking TMDB's now_playing list and watch providers.
@@ -28,24 +29,37 @@ function availabilityBadge(movie) {
   `;
 }
 
-// Marvel spotlight: a live day count to Avengers: Doomsday (2026-12-18).
-// Once the film is out, it switches to "Now playing".
-const DOOMSDAY_DATE = "2026-12-18";
-function marvelSpotlight() {
-  const days = Math.ceil((new Date(`${DOOMSDAY_DATE}T00:00:00`) - new Date()) / 86400000);
-  const released = days <= 0;
+// Marvel spotlight: counts down to Avengers: Doomsday in the viewer's region
+// (US date, labelled, where we have no confirmed regional date). Once Doomsday
+// is out it hands over to Avengers: Secret Wars. Dates: views/_marvelData.js.
+function marvelSpotlight(now = new Date()) {
+  const region = viewerRegion();
+  const dd = filmState("doomsday", now, region);
+  const sw = filmState("secretWars", now, region);
+  const next = dd.state === "UPCOMING" ? { key: "doomsday", s: dd } : { key: "secretWars", s: sw };
+  const title = next.key === "doomsday" ? "Avengers: Doomsday" : "Avengers: Secret Wars";
+  const rel = next.s.release;
+  const when = rel ? dayLabel(rel.date) : "TBA";
+  // "(UK date)" for a regional date, "(US date)" when falling back to the US.
+  const regionNote = rel && (rel.region !== "US" || rel.isFallback) ? ` (${rel.regionName} date)` : "";
+  const upcoming = next.s.state === "UPCOMING";
+  const days = next.s.days;
+  const sub =
+    next.key === "doomsday"
+      ? `In theaters ${when}${regionNote}. Catch up on the MCU before it lands.`
+      : `Doomsday is out. The Multiverse Saga finale arrives ${when}${regionNote}.`;
   return `
     <a class="mv-spotlight" href="/marvel" data-navigo aria-label="Open the Marvel hub">
       <span class="mv-spotlight__count" aria-hidden="true">
-        <span class="mv-spotlight__num">${released ? "NOW" : days}</span>
-        <span class="mv-spotlight__unit">${released ? "PLAYING" : days === 1 ? "DAY" : "DAYS"}</span>
+        <span class="mv-spotlight__num">${upcoming ? days : "OUT"}</span>
+        <span class="mv-spotlight__unit">${upcoming ? (days === 1 ? "DAY" : "DAYS") : "NOW"}</span>
       </span>
       <span class="mv-spotlight__text">
         <span class="mv-spotlight__kicker">Marvel Studios · Cinemetrics Marvel Hub</span>
-        <span class="mv-spotlight__title">Avengers: Doomsday</span>
-        <span class="mv-spotlight__sub">${released ? "In theaters now. Reviews, news and the MCU timeline." : "In theaters December 18. Catch up on the MCU before it lands."}</span>
+        <span class="mv-spotlight__title">${title}</span>
+        <span class="mv-spotlight__sub">${sub}</span>
       </span>
-      <span class="mv-spotlight__cta">Enter the Marvel Hub →</span>
+      <span class="mv-spotlight__cta">Road to Secret Wars →</span>
     </a>
   `;
 }
