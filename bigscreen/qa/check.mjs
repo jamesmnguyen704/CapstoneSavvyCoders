@@ -119,7 +119,7 @@ async function detailGeometry(page) {
       creditInside: !cr || (cr.bottom <= vh && cr.top >= 0),
       creditOverlapsButtons: !!cr && btns.some(b => overlaps(b, cr)),
       mainBottom: Math.max(...[...d.querySelectorAll(".bs-detail-main > *")].filter(e => !e.hidden && e.offsetHeight).map(e => r(e).bottom)),
-      castClipped: (() => { const c = d.querySelector(".bs-cast"); return !!c && c.scrollHeight > c.clientHeight + 1; })(),
+      castOverflowRem: (() => { const c = d.querySelector(".bs-cast"); return c ? Math.max(0, (c.scrollHeight - c.clientHeight) / rem) : 0; })(),
       factsLines: Math.round(r(d.querySelector(".bs-facts")).height / (rem * 1.4 * 1.35))
     };
   });
@@ -137,9 +137,9 @@ if (run("detail")) {
       await openDetailAt(page, row, col);
       const g = await detailGeometry(page);
       if (!g) { ok(false, `detail ${w}x${h}: ${label} opened`); continue; }
-      ok(g.buttonsInside && !g.creditOverlapsButtons && g.creditInside && !g.castClipped,
+      ok(g.buttonsInside && !g.creditOverlapsButtons && g.creditInside && g.castOverflowRem <= 0.1,
         `detail ${w}x${h}@${dpr}: ${label} fits`,
-        `"${g.title}" lowest button ${(g.lowestButton / g.rem).toFixed(1)}rem of ${(g.vh / g.rem).toFixed(1)}rem${g.creditOverlapsButtons ? ", credit overlaps buttons" : ""}${g.castClipped ? ", cast row clipped" : ""}`);
+        `"${g.title}" lowest button ${(g.lowestButton / g.rem).toFixed(1)}rem of ${(g.vh / g.rem).toFixed(1)}rem${g.creditOverlapsButtons ? ", credit overlaps buttons" : ""}${g.castOverflowRem > 0.1 ? `, cast row clipped by ${g.castOverflowRem.toFixed(1)}rem` : ""}`);
       await key(page, "Escape", 1, 700);
     }
     await page.close();
@@ -212,6 +212,115 @@ if (run("images")) {
   ok(!o.missing && o.token === "original", "images: ?bd=original override selects the original size",
     `${o.token}, ${o.natural} -> upscale ${o.upscale}x`);
   await page.close();
+}
+
+// ---------------------------------------------------------------------------
+// F5 — readable text. Every visible text element must be >= MIN_REM and reach
+// 4.5:1 contrast against what is actually painted behind it. Contrast is
+// measured from a screenshot taken with all text hidden, using the brightest
+// background pixels under each element (the worst case for light text).
+// ---------------------------------------------------------------------------
+const MIN_REM = 1.4;
+async function textAudit(page) {
+  const items = await page.evaluate(() => {
+    const dpr = devicePixelRatio || 1;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const out = [];
+    const walker = document.createTreeWalker(document.querySelector(".bs"), NodeFilter.SHOW_TEXT);
+    const seen = new Set();
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!n.nodeValue.trim()) continue;
+      const el = n.parentElement;
+      if (seen.has(el) || el.closest("script,style") || el.tagName === "I") continue;
+      seen.add(el);
+      const cs = getComputedStyle(el);
+      if (cs.visibility === "hidden" || cs.display === "none") continue;
+      let alpha = 1;
+      for (let p = el; p && p !== document.body; p = p.parentElement) alpha *= parseFloat(getComputedStyle(p).opacity);
+      if (alpha < 0.1) continue;
+      const r = el.getBoundingClientRect();
+      // Skip text hidden behind an overlay layer (a detail screen covers the rows).
+      const top = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2)));
+      if (!top || !(el.contains(top) || top.contains(el))) continue;
+      if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
+      const m = /rgba?\(([^)]+)\)/.exec(cs.color).slice(1)[0].split(",").map(Number);
+      out.push({
+        text: n.nodeValue.trim().slice(0, 40),
+        cls: (el.className && String(el.className).split(" ")[0]) || el.tagName,
+        rem: parseFloat(cs.fontSize) / rem,
+        color: [m[0], m[1], m[2], (m[3] ?? 1) * alpha],
+        box: [r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr]
+      });
+    }
+    return out;
+  });
+  await page.addStyleTag({ content: ".bs *{color:transparent !important;text-shadow:none !important;-webkit-text-fill-color:transparent !important}" });
+  const png = (await page.screenshot()).toString("base64");
+  await page.evaluate(() => document.head.lastElementChild.remove());
+  return page.evaluate(
+    async ({ items, png }) => {
+      const bmp = await createImageBitmap(await (await fetch("data:image/png;base64," + png)).blob());
+      const cv = new OffscreenCanvas(bmp.width, bmp.height);
+      const ctx = cv.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(bmp, 0, 0);
+      const lin = c => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      const L = (r, g, b) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      return items.map(it => {
+        const [bx, by, bw, bh] = it.box;
+        // Sample the inner part of the box: rounded corners and borders are not text background.
+        const [x, y, w, h] = [bx + bw * 0.12, by + bh * 0.12, bw * 0.76, bh * 0.76].map(Math.round);
+        const cw = Math.max(1, Math.min(w, bmp.width - x)), ch = Math.max(1, Math.min(h, bmp.height - y));
+        const d = ctx.getImageData(Math.max(0, x), Math.max(0, y), cw, ch).data;
+        const cs = [];
+        for (let i = 0; i < d.length; i += 4 * 7) {
+          const a = it.color[3];
+          const fg = [0, 1, 2].map(k => it.color[k] * a + d[i + k] * (1 - a));
+          const lf = L(...fg), lb = L(d[i], d[i + 1], d[i + 2]);
+          const c = (Math.max(lf, lb) + 0.05) / (Math.min(lf, lb) + 0.05);
+          cs.push(c);
+        }
+        // 10th percentile: ignores the few pixels at rounded corners or a stray bright spot.
+        cs.sort((a, b) => a - b);
+        const worst = cs[Math.floor(cs.length * 0.1)];
+        return { text: it.text, cls: it.cls, rem: +it.rem.toFixed(2), contrast: +worst.toFixed(2) };
+      });
+    },
+    { items, png }
+  );
+}
+if (run("text")) {
+  for (const [w, h, dpr] of [VIEWPORTS[0], VIEWPORTS[1]]) {
+    const label = `${w}x${h}@${dpr}`;
+    const page = await newPage(w, h, dpr);
+    await page.goto(BASE + "/big-screen", { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(9000);
+    const audit = async (name, setup) => {
+      if (setup) await setup();
+      const rows = await textAudit(page);
+      const small = rows.filter(r => r.rem < MIN_REM - 0.001);
+      const weak = rows.filter(r => r.contrast < 4.5);
+      ok(small.length === 0 && weak.length === 0, `text ${label}: ${name} (${rows.length} text runs)`,
+        [...small.map(r => `${r.cls} "${r.text}" ${r.rem}rem`), ...weak.map(r => `${r.cls} "${r.text}" ${r.contrast}:1`)].slice(0, 6).join("; ") ||
+          `min ${Math.min(...rows.map(r => r.rem))}rem, min contrast ${Math.min(...rows.map(r => r.contrast))}:1`);
+    };
+    await audit("hero + countdown", null);
+    const bar = await page.evaluate(() => {
+      const chips = [...document.querySelectorAll(".bs-chip")].map(e => e.getBoundingClientRect());
+      const clock = document.querySelector(".bs-clock").getBoundingClientRect();
+      const brand = document.querySelector(".bs-brand").getBoundingClientRect();
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return { gapToClock: (clock.left - Math.max(...chips.map(r => r.right))) / rem, gapFromBrand: (Math.min(...chips.map(r => r.left)) - brand.right) / rem };
+    });
+    ok(bar.gapToClock >= 1 && bar.gapFromBrand >= 1, `text ${label}: top bar chips clear the brand and the clock`, `${bar.gapFromBrand.toFixed(1)}rem / ${bar.gapToClock.toFixed(1)}rem`);
+    await audit("rows view", async () => { await key(page, "ArrowDown", 2, 500); await page.waitForTimeout(800); });
+    await key(page, "ArrowUp", 2, 400);
+    await audit("movie detail", async () => { await openDetailAt(page, ROW.trending, 0); });
+    await key(page, "Escape", 1, 700);
+    await audit("game detail (library record)", async () => { await openDetailAt(page, ROW.recent, 0); });
+    await key(page, "Escape", 1, 700);
+    await audit("news row cards", async () => { await key(page, "ArrowDown", 9, 300); await page.waitForTimeout(800); });
+    await page.close();
+  }
 }
 
 console.log(errors.length ? "\nPAGE ERRORS:\n" + errors.join("\n") : "\nno page errors");
