@@ -130,6 +130,8 @@ function renderPhaseHero(phase, phaseMovies) {
           <img
             class="doom-hero-slide${i === 0 ? " is-active" : ""}"
             src="${TMDB_IMG}/w1280${m.backdrop_path}"
+            srcset="${TMDB_IMG}/w780${m.backdrop_path} 780w, ${TMDB_IMG}/w1280${m.backdrop_path} 1280w, ${TMDB_IMG}/original${m.backdrop_path} 1920w"
+            sizes="100vw"
             alt=""
             loading="lazy"
             data-title="${escapeAttr(m.title)}"
@@ -330,7 +332,7 @@ export default state => {
                    ${dd.backdrops
                      .map(
                        (p, i) =>
-                         `<img class="doom-hero-slide${i === 0 ? " is-active" : ""}" src="${TMDB_IMG}/w1280${p}" alt="" loading="${i < 2 ? "eager" : "lazy"}" />`
+                         `<img class="doom-hero-slide${i === 0 ? " is-active" : ""}" src="${TMDB_IMG}/w1280${p}" srcset="${TMDB_IMG}/w780${p} 780w, ${TMDB_IMG}/w1280${p} 1280w, ${TMDB_IMG}/original${p} 1920w" sizes="100vw" alt="" loading="${i < 2 ? "eager" : "lazy"}" />`
                      )
                      .join("")}
                  </div>`
