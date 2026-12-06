@@ -43,7 +43,7 @@ function marvelSpotlight(now = new Date()) {
   // "(UK date)" for a regional date, "(US date)" when falling back to the US.
   const regionNote = rel && (rel.region !== "US" || rel.isFallback) ? ` (${rel.regionName} date)` : "";
   const upcoming = next.s.state === "UPCOMING";
-  const days = next.s.days;
+  const days = next.s.clockDays; // same rule as the /marvel hero clock
   const sub =
     next.key === "doomsday"
       ? `In theaters ${when}${regionNote}. Catch up on the MCU before it lands.`
@@ -51,8 +51,8 @@ function marvelSpotlight(now = new Date()) {
   return `
     <a class="mv-spotlight" href="/marvel" data-navigo aria-label="Open the Marvel hub">
       <span class="mv-spotlight__count" aria-hidden="true">
-        <span class="mv-spotlight__num">${upcoming ? days : "OUT"}</span>
-        <span class="mv-spotlight__unit">${upcoming ? (days === 1 ? "DAY" : "DAYS") : "NOW"}</span>
+        <span class="mv-spotlight__num">${upcoming ? (days >= 1 ? days : "&lt;1") : "OUT"}</span>
+        <span class="mv-spotlight__unit">${upcoming ? (days === 1 || days < 1 ? "DAY" : "DAYS") : "NOW"}</span>
       </span>
       <span class="mv-spotlight__text">
         <span class="mv-spotlight__kicker">Marvel Studios · Cinemetrics Marvel Hub</span>

@@ -174,7 +174,10 @@ export function filmState(film, now = new Date(), region = "US") {
   const day = rel && parseIsoDay(rel.date);
   if (!day) return { state: "TBA", days: null, release: rel };
   const days = Math.round((day - startOfDay(now)) / 864e5);
-  return { state: days > 0 ? "UPCOMING" : "RELEASED", days, release: rel };
+  // clockDays: whole days left on a live clock to local midnight of release,
+  // the rule every countdown on the site displays (matches the hero clock).
+  const clockDays = Math.max(0, Math.floor((day - now) / 864e5));
+  return { state: days > 0 ? "UPCOMING" : "RELEASED", days, clockDays, release: rel };
 }
 
 export function dayLabel(iso) {

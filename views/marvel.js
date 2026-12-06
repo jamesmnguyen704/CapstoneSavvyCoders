@@ -53,13 +53,19 @@ const phaseMeta = {
     leadId: 1003596,
     kicker: "Phase 6 · Doom Rises",
     tagline:
-      "The First Family arrives, Spider-Man comes home, and Victor von Doom steps out of the Multiverse to end the saga on his terms.",
+      // Facts only (Chrome Main review R1): no official Secret Wars synopsis exists.
+      "The Fantastic Four: First Steps, Spider-Man: Brand New Day and Avengers: Doomsday lead to Avengers: Secret Wars. Official Secret Wars synopsis not yet released. Dec 17, 2027 (US).",
     theme: "doom"
   }
 };
 
 // One tile per film. Used inside each phase banner, and on its own for Phase 6
 // (which has no banner of its own).
+// Films with no official trailer yet. Their tiles open More Info instead of a
+// trailer, and they stay out of the phase banner's slideshow (whose button is
+// "Watch Trailer").
+const NO_OFFICIAL_TRAILER = new Set([1003598]); // Avengers: Secret Wars
+
 function phaseTiles(phaseMovies) {
   if (!phaseMovies.length) return `<p>No movies found for this phase.</p>`;
 
@@ -85,21 +91,22 @@ function phaseTiles(phaseMovies) {
         })
       );
       const artPath = movie.backdrop_path || movie.poster_path;
+      const hasTrailer = !NO_OFFICIAL_TRAILER.has(movie.id);
       return `
         <div class="marvel-phase-thumb" data-movie-id="${movie.id}">
           <button
-            class="marvel-phase-thumb-btn trailer-btn"
+            class="marvel-phase-thumb-btn${hasTrailer ? " trailer-btn" : ""}"
             type="button"
             data-id="${movie.id}"
             data-info-id="${movie.id}"
-            aria-label="Play ${escapeAttr(movie.title)} trailer"
+            aria-label="${hasTrailer ? `Play ${escapeAttr(movie.title)} trailer` : `More info: ${escapeAttr(movie.title)}`}"
           >
             <img src="${TMDB_IMG}/w500${artPath}" alt="${escapeAttr(movie.title)}" loading="lazy" />
             <div class="marvel-phase-thumb-badges">
               ${year ? `<span class="card-badge card-badge--year">${year}</span>` : ""}
             </div>
             <span class="marvel-phase-thumb-caption">${escapeAttr(movie.title)}</span>
-            <span class="marvel-phase-thumb-play"><i class="fa-solid fa-play"></i></span>
+            ${hasTrailer ? `<span class="marvel-phase-thumb-play"><i class="fa-solid fa-play"></i></span>` : ""}
           </button>
           <button
             class="card-bookmark marvel-phase-thumb-bookmark"
@@ -122,7 +129,7 @@ function renderPhaseHero(phase, phaseMovies) {
   const meta = phaseMeta[phase];
   if (!meta) return "";
 
-  const withArt = phaseMovies.filter(m => m && m.backdrop_path);
+  const withArt = phaseMovies.filter(m => m && m.backdrop_path && !NO_OFFICIAL_TRAILER.has(m.id));
   if (!withArt.length) return "";
 
   // Lead first, then the rest of the phase in release order.
@@ -315,11 +322,17 @@ function newsBlock(articles) {
 // Facts come from views/_marvelData.js (sourced, status-labelled). Comic
 // history is kept in its own visibly-labelled column so it never reads as
 // confirmed film plot.
+// Same rule as the hero clock: whole days left until local midnight of the
+// release date ("12 days" at 9 p.m. with 12d 3h to go).
+function countdownBadge(d) {
+  return d >= 1 ? `${d} day${d === 1 ? "" : "s"}` : "Under a day";
+}
+
 function roadStop(key, title, now, region, note) {
-  const { state, days, release } = filmState(key, now, region);
+  const { state, clockDays, release } = filmState(key, now, region);
   const when = release ? `${dayLabel(release.date)}${release.region !== "US" || release.isFallback ? ` (${release.regionName})` : ""}` : "TBA";
   const badge =
-    state === "UPCOMING" ? `${days} day${days === 1 ? "" : "s"}` : state === "RELEASED" ? "Released" : "TBA";
+    state === "UPCOMING" ? countdownBadge(clockDays) : state === "RELEASED" ? "Released" : "TBA";
   return `
     <li class="mv-road-stop mv-road-stop--${state.toLowerCase()}">
       <span class="mv-road-badge">${escapeAttr(badge)}</span>
@@ -403,7 +416,11 @@ export default state => {
   const ddDateLabel = ddRel ? `${dayLabel(ddRel.date)} (${ddRel.regionName})` : releaseLabel(ddDate);
   // PG-13 is confirmed; the runtime is not final (TMDB 152 min vs a reported
   // 165), so it isn't shown.
-  const meta = dd ? [ddDateLabel, "PG-13", dd.status].filter(Boolean) : [];
+  // TMDB's production status ("Post Production") reads stale inside the
+  // countdown window, so it's shown only once the film is out.
+  const meta = dd
+    ? [ddState.state === "UPCOMING" ? `In theaters ${ddDateLabel}` : ddDateLabel, "PG-13", ddState.state === "UPCOMING" ? null : dd.status].filter(Boolean)
+    : [];
 
   return html`
     <section class="marvel-hero-cinematic doom-hero">
@@ -441,7 +458,8 @@ export default state => {
                 : ""
             }
             ${countdownBlock(ddDate, ddRel && ddRel.isFallback ? "Doomsday arrives in (US date)" : "Doomsday arrives in")}
-            ${dd.overview ? `<p class="marvel-hero-tagline doom-hero-overview">${escapeAttr(dd.overview)}</p>` : ""}
+            ${dd.overview ? `<p class="marvel-hero-tagline doom-hero-overview">${escapeAttr(dd.overview)}</p>
+              <p class="doom-hero-credit">Synopsis via TMDB · <a href="https://movies.disney.com/avengers-doomsday" target="_blank" rel="noopener noreferrer">Official logline</a></p>` : ""}
             <div class="marvel-hero-actions">
               <button class="trailer-btn hero-btn" data-id="${dd.id}">▶ Watch Trailer</button>
               <button class="info-btn hero-info-btn" type="button" data-id="${dd.id}">

@@ -452,3 +452,11 @@ footer,
 @media (max-width: 900px) {
   .mv-road-line, .mv-road-grid { grid-template-columns: 1fr; }
 }
+
+.doom-hero-credit {
+  margin: -0.4rem 0 1rem;
+  font-size: 0.78rem;
+  color: #a9a9b2;
+}
+
+.doom-hero-credit a { color: #ff6b70; }
