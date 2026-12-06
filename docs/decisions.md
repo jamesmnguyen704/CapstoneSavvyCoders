@@ -1,5 +1,37 @@
 # Decision log — Cinemetrics
 
+## 2026-12-04 — Big Screen is a lazy, self-contained route, not a restyle of existing pages
+
+`/big-screen` lives in `bigscreen/` with its own scoped CSS and its own
+focus engine, loaded by dynamic import. It doesn't add TV breakpoints to
+`style.css` or the shared card templates. Those files are the most-contested
+in this repo (see CLAUDE.md), a 10-foot UI needs different units (rem tied to
+the viewport), and keeping the code out of the main bundle means the
+desktop/mobile site pays nothing for it. Data still flows through the
+existing `services/api.js` and `_gamesData.js`, with no parallel inventory.
+
+## 2026-12-04 — the Projectivy tile is a WebView wrapper APK, built without Gradle
+
+Projectivy has no URL tiles, and custom card icons are Premium. A free tile
+with its own banner has to come from an APK's `android:banner`. A WebView
+wrapper beat a TV Bro trampoline because TV Bro owns the remote's Back
+button and defaults to a virtual-mouse cursor mode a page can't disable. It
+also beat a Trusted Web Activity (no Chrome on Google TV). The build uses the
+bare SDK tools (aapt2/javac/d8/apksigner, about 125 MB) instead of Android
+Studio and Gradle: one Java file doesn't justify the bigger stack. The
+wrapper has no JS bridge. Native features later (e.g. HDMI switching) must
+be individually allowlisted actions, never a generic command channel.
+
+## 2026-12-04 — no game data is shown that the library doesn't actually contain
+
+Big Screen never generates game synopses and never shows installed/owned
+status beyond the Games page's own "In library" / "From memory" flags.
+Playtime and achievements appear only where `_gamesData.js` notes carry
+the Steam export string. A game's hero shows real gaming-wire headlines
+mentioning it instead of a description. Unofficial PSN/Nintendo sync APIs
+were evaluated and rejected for now: they need password-equivalent tokens
+and carry ToS risk.
+
 ## 2026-10-27 — source provenance is never inferred from headline-matching method
 
 An editorial-queue news bridge first guessed `SYNDICATION` for exact-URL/

@@ -2252,6 +2252,20 @@ router
     "/theaters": () => render(state.Theaters),
     "/tv": () => render(state.Tv),
     "/hot-takes": () => render(state.HotTakes),
+    // Big Screen — 10-foot TV mode. Its own lazy chunk (bigscreen/), so the
+    // regular site's bundle doesn't carry it; it takes over #root without
+    // Header/Footer and hands the page back on leave. `already` keeps a
+    // popstate on the same URL (closing one of its overlays) from remounting.
+    "/big-screen": {
+      as: "bigScreen",
+      uses: () => import("./bigscreen").then(m => m.mountBigScreen({ navigate: path => router.navigate(path) })),
+      hooks: {
+        already: () => {},
+        leave: done => {
+          import("./bigscreen").then(m => m.unmountBigScreen()).finally(() => done());
+        }
+      }
+    },
     // Movies folded into Home's "Browse All" section — both old routes just
     // bounce home now instead of 404ing for anyone with an old link saved.
     "/discover": () => router.navigate("/"),
