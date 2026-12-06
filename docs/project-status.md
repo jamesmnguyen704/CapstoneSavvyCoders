@@ -97,7 +97,7 @@ Full detail, research, capability matrix, roadmap and TV instructions:
     (INFERRED; only the Atlas dashboard can confirm).
   - **James needs to check Atlas.**
     - If it's paused: resume it. Last time that came back empty.
-    - If it's deleted: create a new cluster and update `MONGO_URI`/`MONGODB`
+    - If it's deleted: create a new cluster and update `MONGODB`
       in the local `.env` and in Render.
   - Big Screen doesn't need the DB, except its "Fan Comments" button, which
     opens the 503ing comments page.

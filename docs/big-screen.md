@@ -118,14 +118,31 @@ line in `_redirects`):
 - **Performance:**
   - Only `transform`/`opacity` animate.
   - Images load only for rows near focus, and only ~10 cards ahead.
-  - Posters are w342, backdrops w1280, never `original`.
+  - Card posters are w342. The detail poster is sized to the pixels it paints
+    (w500 on the TCL, w780 on a 4K monitor). Backdrops are w1280 up to a
+    1920px-wide panel and `original` only above that, so the TV stays on
+    w1280. `?bd=w780|w1280|original` overrides it for on-TV memory trials
+    without a rebuild (an `original` backdrop is typically 1920×1080 but can
+    be 3840×2160, ~33 MB decoded, on a TV with ~600 MB free).
   - One blur layer (game backdrops).
   - No autoplay video outside the explicit trailer player.
   - Held keys are throttled to ~9/s.
 - **Resilience:**
-  - Every row loads independently. A failed feed shows an inline message
-    and is skipped by navigation.
-  - The static game rows render instantly, so the screen is never empty.
+  - Every row loads independently. A feed that is still on skeletons after
+    12 s (a cold Render backend, a hung request) flips to "trying again…"
+    and retries at +8 s, +20 s and +45 s. A late answer from any attempt
+    still fills the row in. After the last retry the row shows an inline
+    message and is skipped by navigation. Failed or empty answers are never
+    memoized, so a retry really re-asks.
+  - The static game rows render instantly, and a game stands in as the hero
+    until the featured premiere lands, so the screen is never empty. The last
+    featured premiere is cached in `localStorage` (3 days) and paints at
+    once on the next cold start.
+  - Leaving `/big-screen` closes any open overlay first, so the screensaver
+    and trailer timers stop with it.
+  - Detail screens are bounded: the cast row gives way before Back can be
+    pushed off-screen, and the TMDB credit sits at the top. Text is at least
+    1.4rem with 4.5:1 contrast against the real backdrop.
   - Broken or missing art becomes a designed title tile.
   - Banner-shaped covers are letterboxed automatically.
 
@@ -382,6 +399,17 @@ header).
 Signing uses `~/.android/cinemetrics-debug.keystore`, outside the repo and
 gitignored. **Keep that file**: Android refuses an update signed with a
 different key, and you'd have to uninstall first.
+
+### Regression checks
+
+`bigscreen/qa/check.mjs` drives the app in headless Chrome at 960×540@2x
+(the TCL), 1920×1080 and 3840×2160 and exits non-zero on any failure:
+`unmount` (timers stop when leaving with an overlay open), `detail` (Back and
+every button visible on every detail type, nothing overlapping the credit),
+`images` (size policy, poster aspect, measured upscale), `text` (font floor
+and measured contrast) and `feeds` (cold or hung backend). It needs the app
+on `BASE` (default `http://localhost:1234`) with the API running, and
+`playwright-core` via `PLAYWRIGHT_CORE`. It never writes anything.
 
 ## 9. Known limitations
 
