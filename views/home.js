@@ -41,6 +41,8 @@ export default st => {
             <img
               class="hero-backdrop"
               src="https://image.tmdb.org/t/p/w1280${movie.backdrop_path}"
+              srcset="https://image.tmdb.org/t/p/w780${movie.backdrop_path} 780w, https://image.tmdb.org/t/p/w1280${movie.backdrop_path} 1280w, https://image.tmdb.org/t/p/original${movie.backdrop_path} 1920w"
+              sizes="100vw"
               alt="${escapeAttr(movie.title)} Backdrop"
               ${i === 0 ? "" : 'loading="lazy"'}
               onerror="this.onerror=null; this.src='${placeholderPoster}'"
