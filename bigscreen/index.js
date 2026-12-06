@@ -861,7 +861,7 @@ function openDetail(item, { fromRoulette = false, mode = "movies" } = {}) {
   acts.push(["close", "fa-arrow-left", "Back"]);
 
   const posterCls = item.type === "news" ? " bs-detail-poster--news" : "";
-  const art = item.type === "news" ? item.poster : item.poster;
+  const art = item.type === "movie" || item.type === "tv" ? sharpPoster(item.poster, 24) : item.poster;
   const el = makeLayer(
     "bs-detail",
     `<div class="bs-backdrop-layer${item.backdrop && item.type !== "game" && item.type !== "news" ? "" : " is-art"}" style="background-image:url('${esc(item.backdrop || item.poster || "")}')"></div>
@@ -915,6 +915,18 @@ function openDetail(item, { fromRoulette = false, mode = "movies" } = {}) {
       list.hidden = false;
     });
   }
+}
+
+// Cards carry a w342 poster; the detail screen paints a poster 24rem wide, which
+// is 384 device px on a 960x540@2x TV and 768 on a 4K monitor. Ask TMDB for the
+// smallest size that covers the painted pixels so it isn't stretched soft.
+const POSTER_SIZES = [[342, "w342"], [500, "w500"], [780, "w780"]];
+function sharpPoster(url, widthRem) {
+  if (!url || !/\/t\/p\/w\d+\//.test(url)) return url;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 8;
+  const px = widthRem * rem * (window.devicePixelRatio || 1);
+  const pick = (POSTER_SIZES.find(([w]) => px <= w) || [0, "original"])[1];
+  return url.replace(/\/t\/p\/w\d+\//, `/t/p/${pick}/`);
 }
 
 function detailKicker(item) {

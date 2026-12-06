@@ -696,6 +696,9 @@ html.bs-active body {
 }
 .bs-detail-poster {
   flex: none;
+  /* Without this the flex row stretches the poster to the text column's
+     height and background-size:cover crops its sides. */
+  align-self: flex-start;
   width: 24rem;
   aspect-ratio: 2 / 3;
   border-radius: 1.2rem;
