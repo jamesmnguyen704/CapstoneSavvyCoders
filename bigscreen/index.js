@@ -138,9 +138,23 @@ export function mountBigScreen({ navigate } = {}) {
 
 export function unmountBigScreen() {
   if (!S) return;
+  // Close open overlay layers first so their own cleanup runs (ambient slide
+  // and clock intervals, the trailer bar's quiet timer, iframe teardown).
+  // Without this, leaving /big-screen with a layer open leaves timers running
+  // and backdrops loading against a page that no longer exists.
+  while (S.layers.length) {
+    const layer = S.layers.pop();
+    try {
+      layer.onClose && layer.onClose();
+    } catch {}
+    layer.el.remove();
+  }
+  S.bdToken++; // abandon any backdrop decode still in flight
+  S.heroToken++;
   S.timers.forEach(t => clearInterval(t));
   clearTimeout(S.idleTimer);
   clearTimeout(S.heroTimer);
+  clearTimeout(S.toastTimer);
   S.listeners.forEach(([target, type, fn, opts]) => target.removeEventListener(type, fn, opts));
   document.documentElement.classList.remove("bs-active");
   S = null;
