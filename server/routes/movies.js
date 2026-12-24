@@ -147,6 +147,9 @@ router.get("/genres", async (req, res) => {
 //   year     = primary release year (optional)
 //   minRating= vote_average lower bound (optional)
 //   sort     = TMDB sort string (popularity.desc by default)
+//   services = TMDB provider numbers joined with "|": only films included with
+//              one of those US subscriptions. The answer repeats it, so the site
+//              can tell that the filter was applied.
 //   page     = 1-based page number
 router.get("/discover", async (req, res) => {
   try {
@@ -155,6 +158,7 @@ router.get("/discover", async (req, res) => {
     const genres = String(req.query.genres || "").trim();
     const year = Number(req.query.year) || null;
     const minRating = Number(req.query.minRating) || null;
+    const services = /^\d+(\|\d+)*$/.test(req.query.services || "") ? req.query.services : "";
 
     const params = {
       api_key: process.env.TMDB_API_KEY,
@@ -176,6 +180,11 @@ router.get("/discover", async (req, res) => {
     if (genres) params.with_genres = genres;
     if (year) params.primary_release_year = year;
     if (minRating) params["vote_average.gte"] = minRating;
+    if (services) {
+      params.with_watch_providers = services;
+      params.watch_region = "US";
+      params.with_watch_monetization_types = "flatrate";
+    }
 
     const response = await axios.get(
       "https://api.themoviedb.org/3/discover/movie",
@@ -183,6 +192,7 @@ router.get("/discover", async (req, res) => {
     );
     res.json({
       page: response.data.page,
+      services,
       total_pages: Math.min(response.data.total_pages || 0, 500),
       total_results: response.data.total_results,
       results: (response.data.results || []).filter(m => m.poster_path)
@@ -193,15 +203,17 @@ router.get("/discover", async (req, res) => {
   }
 });
 
-// SEARCH: proxy TMDB's movie search. Keeps our API key server-side.
+// SEARCH: proxy TMDB's search. Keeps our API key server-side. With tv=1 it
+// covers shows too, given the movie field names so one list can show both.
 router.get("/search", async (req, res) => {
   const query = String(req.query.q || "").trim();
+  const withTv = req.query.tv === "1";
   if (query.length < 2) {
     return res.json({ results: [] });
   }
   try {
     const response = await axios.get(
-      "https://api.themoviedb.org/3/search/movie",
+      `https://api.themoviedb.org/3/search/${withTv ? "multi" : "movie"}`,
       {
         params: {
           api_key: process.env.TMDB_API_KEY,
@@ -213,8 +225,14 @@ router.get("/search", async (req, res) => {
       }
     );
     const results = (response.data.results || [])
-      .filter(m => m.poster_path)
-      .slice(0, 12);
+      .filter(m => m.poster_path && (!withTv || ["movie", "tv"].includes(m.media_type)))
+      .slice(0, 12)
+      .map(m => {
+        if (!withTv) return m;
+        return m.media_type === "tv"
+          ? { ...m, type: "show", title: m.name, release_date: m.first_air_date }
+          : { ...m, type: "movie" };
+      });
     res.json({ results });
   } catch (err) {
     console.error("SEARCH ERROR:", err.response?.data || err.message);

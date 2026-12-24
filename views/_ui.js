@@ -43,6 +43,16 @@ export function pageHead({ title, note = "", art: artPath = null, wall = null, t
     </header>`;
 }
 
+// Set by index.js when the server says the database is off.
+export const accountsOff = () => document.documentElement.dataset.accounts === "off";
+
+export const ACCOUNTS_OFF = `
+      <div class="panel panel--center">
+        <h2 class="sec-title">Accounts are off right now</h2>
+        <p>You can't log in or sign up at the moment. My List, the Marvel tracker and everything else work without an account.</p>
+        <a class="btn btn--main" href="/my-list" data-navigo>Go to My List</a>
+      </div>`;
+
 export function sectionHead({ title, id = "", note = "", aside = "" }) {
   return `
     <div class="sec-head">

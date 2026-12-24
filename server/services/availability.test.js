@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { availabilityOf } from "./availability.js";
 
-const netflix = { provider_name: "Netflix", logo_path: "/n.jpg" };
-const ads = { provider_name: "Netflix Standard with Ads", logo_path: "/a.jpg" };
+const netflix = { provider_id: 8, provider_name: "Netflix", logo_path: "/n.jpg" };
+const ads = { provider_id: 1796, provider_name: "Netflix Standard with Ads", logo_path: "/a.jpg" };
 
 test("a film in theaters and on a service says both", () => {
   const a = availabilityOf(true, [ads, netflix]);
@@ -21,4 +21,12 @@ test("one or the other keeps its own label", () => {
 test("neither gives no label, and a missing list is fine", () => {
   assert.equal(availabilityOf(false, []), null);
   assert.equal(availabilityOf(false, undefined), null);
+});
+
+test("a service people have is named before a cable channel's app", () => {
+  const tnt = { provider_id: 363, provider_name: "TNT", logo_path: "/t.jpg" };
+  const max = { provider_id: 1899, provider_name: "HBO Max", logo_path: "/h.jpg" };
+  assert.equal(availabilityOf(false, [tnt, max]).provider, "HBO Max");
+  assert.equal(availabilityOf(false, [tnt]).provider, "TNT");
+  assert.deepEqual(availabilityOf(false, [tnt, max]).services.map(s => s.id), [1899, 363]);
 });

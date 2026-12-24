@@ -37,7 +37,9 @@ import {
   fetchTvDetails,
   fetchMovieDetails,
   fetchDoomsday,
-  searchMovies,
+  searchTitles,
+  fetchWhereToWatch,
+  accountsAreOn,
   fetchGenres,
   discoverMovies,
   fetchPersonDetails
@@ -47,7 +49,7 @@ import { homeDates, homeNews } from "./views/home";
 import { renderGamesResults, gameModalContent } from "./views/games";
 import { renderTheaterResults } from "./views/theaters";
 import { renderTvShows } from "./views/tv";
-import { skeletonCards } from "./views/_cards";
+import { saveButton, skeletonCards } from "./views/_cards";
 import { handleWireClick } from "./views/_wire";
 import { esc, posterUrl, wallPictures } from "./views/_ui";
 import { showDetail } from "./views/_showDetail";
@@ -57,8 +59,12 @@ import { watchForSlowServer } from "./services/wake";
 import {
   listWatchlist,
   toggleWatchlist,
-  inWatchlist
+  inWatchlist,
+  typeOf
 } from "./services/watchlist";
+import { asSeenBy, mixed, myServices, providerIds, SERVICES, toggleService } from "./services/myServices";
+import { renderMyList, shownItems } from "./views/myList";
+import { servicePicker, setPicking } from "./views/_services";
 import { readRoad, setRoute, setSeen, toggleSeen } from "./services/road";
 import { roadTracker } from "./views/_road";
 import { roadProgress, roadTitles } from "./views/_roadData";
@@ -283,6 +289,7 @@ async function render(st = state.Home) {
   attachGameAdaptationHandler();
   attachTheaterHandlers();
   attachTvHandlers();
+  attachServicesHandler();
   attachPersonClickHandler();
   attachMyListTabs();
   attachHotTakesTabs();
@@ -443,18 +450,20 @@ function attachDatesHandler() {
   });
 }
 
-// My List: open a random saved movie.
+// My List: open a random title out of the ones showing.
 function attachPickOneHandler() {
   if (document.__pickBound) return;
   document.__pickBound = true;
   let last = null;
   document.addEventListener("click", e => {
     if (!e.target.closest("[data-pick-one]")) return;
-    const items = listWatchlist();
-    const choices = items.length > 1 ? items.filter(i => i.id !== last) : items;
-    if (!choices.length) return;
-    last = choices[Math.floor(Math.random() * choices.length)].id;
-    openInfoModal(last);
+    const items = shownItems(state.MyList);
+    const key = i => `${typeOf(i)}:${i.id}`;
+    const choices = items.length > 1 ? items.filter(i => key(i) !== last) : items;
+    if (!choices.length) return showToast("Nothing to pick from with those filters.", "info");
+    const one = choices[Math.floor(Math.random() * choices.length)];
+    last = key(one);
+    openTitle(typeOf(one), one.id);
   });
 }
 
@@ -932,7 +941,7 @@ function attachWatchlistHandler() {
       btn.classList.add("card-bookmark--active");
       btn.querySelector("i").className = "fa-solid fa-bookmark";
       btn.setAttribute("aria-label", "Remove from My List");
-      showToast(`"${movie.title || "Movie"}" added to My List`, "success");
+      showToast(`"${movie.title}" added to My List`, "success");
     } else if (result === "removed") {
       btn.classList.remove("card-bookmark--active");
       btn.querySelector("i").className = "fa-regular fa-bookmark";
@@ -943,9 +952,9 @@ function attachWatchlistHandler() {
 
   // When /my-list is showing and localStorage changes, re-render.
   window.addEventListener("watchlist:change", () => {
-    if (location.pathname === "/my-list") {
-      render(state.MyList);
-    }
+    if (location.pathname !== "/my-list") return;
+    render(state.MyList);
+    loadWhereToWatch();
   });
 }
 
@@ -1071,7 +1080,7 @@ function syncBookmarkButtons() {
       movie = null;
     }
     if (!movie || movie.id == null) return;
-    if (inWatchlist(movie.id)) {
+    if (inWatchlist(movie.id, typeOf(movie))) {
       btn.classList.add("card-bookmark--active");
       const icon = btn.querySelector("i");
       if (icon) icon.className = "fa-solid fa-bookmark";
@@ -1084,6 +1093,11 @@ function openInfoModal(movieId) {
   ensureChrome();
   openOverlay({ kind: "movie", id: Number(movieId) });
 }
+
+const openTitle = (type, id) => {
+  ensureChrome();
+  openOverlay({ kind: type, id: Number(id) });
+};
 
 const infoSheet = {
   element: () => document.querySelector("#infoModal"),
@@ -1122,7 +1136,27 @@ async function showTvDetails(body, id, { page = false } = {}) {
   const show = await fetchTvDetails(id);
   if (detailWanted.get(body) !== ask) return null;
   body.innerHTML = show ? showDetail(show, { heading: page ? "h1" : "h2" }) : DETAIL_FAILED;
+  attachSaveButton(body);
   return show;
+}
+
+// "Add to My List" in a title's pop-up and on its own page.
+function attachSaveButton(body) {
+  const btn = body.querySelector(".info-save-btn");
+  if (!btn) return;
+  const item = JSON.parse(btn.dataset.movie);
+  const paint = () => {
+    const saved = inWatchlist(item.id, typeOf(item));
+    btn.querySelector("i").className = `fa-${saved ? "solid" : "regular"} fa-bookmark`;
+    btn.querySelector("span").textContent = saved ? "In My List" : "Add to My List";
+    btn.classList.toggle("info-save-btn--saved", saved);
+  };
+  paint();
+  btn.addEventListener("click", () => {
+    const added = toggleWatchlist(item) === "added";
+    showToast(added ? `"${item.title}" added to My List` : "Removed from My List", added ? "success" : "info");
+    paint();
+  });
 }
 
 // Fills the pop-up, or the movie's own page, with everything about one movie.
@@ -1354,22 +1388,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
 
         <div class="info-cta">
           <button class="btn btn--main trailer-btn" type="button" data-id="${data.id}" data-title="${escapeHtml(data.title)}"><i class="fa-solid fa-play" aria-hidden="true"></i> Watch trailer</button>
-          <button
-            class="btn info-save-btn"
-            data-movie='${escapeHtml(
-              JSON.stringify({
-                id: data.id,
-                title: data.title,
-                poster_path: data.poster_path,
-                release_date: data.release_date,
-                vote_average: data.vote_average
-              })
-            )}'
-            type="button"
-          >
-            <i class="fa-regular fa-bookmark"></i>
-            <span>Add to My List</span>
-          </button>
+          ${saveButton(data)}
           ${
             data.homepage || data.imdb_id
               ? `<a class="btn" href="${
@@ -1450,39 +1469,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
 
   attachModalCommentHandlers(body, data.id);
 
-  // Wire the "Add to My List" inside the modal.
-  const saveBtn = body.querySelector(".info-save-btn");
-  if (saveBtn) {
-    const icon = saveBtn.querySelector("i");
-    const label = saveBtn.querySelector("span");
-    const refresh = () => {
-      if (inWatchlist(data.id)) {
-        icon.className = "fa-solid fa-bookmark";
-        label.textContent = "In My List";
-        saveBtn.classList.add("info-save-btn--saved");
-      } else {
-        icon.className = "fa-regular fa-bookmark";
-        label.textContent = "Add to My List";
-        saveBtn.classList.remove("info-save-btn--saved");
-      }
-    };
-    refresh();
-    saveBtn.addEventListener("click", () => {
-      let movie;
-      try {
-        movie = JSON.parse(saveBtn.dataset.movie);
-      } catch {
-        return;
-      }
-      const result = toggleWatchlist(movie);
-      if (result === "added") {
-        showToast(`"${movie.title}" added to My List`, "success");
-      } else if (result === "removed") {
-        showToast("Removed from My List", "info");
-      }
-      refresh();
-    });
-  }
+  attachSaveButton(body);
 
   // Clicking a similar card opens its own detail modal.
   body.querySelectorAll(".info-similar-card, .info-btn-inline").forEach(el => {
@@ -1744,11 +1731,11 @@ function closeSearch() {
 
 function searchOptions(items) {
   if (items === null) return `<p class="search-empty">Search isn't answering right now. Try again in a minute.</p>`;
-  if (!items.length) return `<p class="search-empty">No movies match that. Check the spelling.</p>`;
+  if (!items.length) return `<p class="search-empty">Nothing matches that. Check the spelling.</p>`;
   return items
     .map(
       (m, i) => `
-      <a class="search-item" role="option" aria-selected="false" id="search-option-${i}" tabindex="-1" href="/movie/${Number(m.id)}" data-id="${Number(m.id)}">
+      <a class="search-item" role="option" aria-selected="false" id="search-option-${i}" tabindex="-1" href="/${typeOf(m)}/${Number(m.id)}" data-id="${Number(m.id)}" data-type="${typeOf(m)}">
         ${
           m.poster_path
             ? `<img src="https://image.tmdb.org/t/p/w92${esc(m.poster_path)}" alt="" loading="lazy" />`
@@ -1756,7 +1743,7 @@ function searchOptions(items) {
         }
         <span class="search-item-body">
           <span class="search-item-title">${esc(m.title)}</span>
-          <span class="search-item-meta">${esc((m.release_date || "").slice(0, 4))} ${
+          <span class="search-item-meta">${typeOf(m) === "show" ? "TV show " : ""}${esc((m.release_date || "").slice(0, 4))} ${
             typeof m.vote_average === "number" && m.vote_average > 0 ? `<b class="num">${m.vote_average.toFixed(1)}</b>` : ""
           }</span>
         </span>
@@ -1775,7 +1762,7 @@ function attachSearchHandlers() {
     closeSearch();
     input.value = "";
     setPanel("#searchToggle", "#navSearchBox", false);
-    openInfoModal(option.dataset.id);
+    openTitle(option.dataset.type, option.dataset.id);
   };
 
   input.addEventListener("input", () => {
@@ -1789,7 +1776,7 @@ function attachSearchHandlers() {
     dropdown.classList.add("open");
     input.setAttribute("aria-expanded", "true");
     searchDebounceId = setTimeout(async () => {
-      const found = await searchMovies(q);
+      const found = await searchTitles(q);
       if (input.value.trim() !== q) return; // a newer search is on its way
       searchActiveIndex = -1;
       dropdown.innerHTML = searchOptions(found);
@@ -1859,7 +1846,7 @@ async function attachAvailability(items) {
   if (!ids.length) return;
   const availability = await fetchAvailability(ids);
   items.forEach(m => {
-    if (m && typeof m.id === "number" && availability[m.id]) m.availability = availability[m.id];
+    if (m && typeof m.id === "number" && availability[m.id]) m.availability = asSeenBy(availability[m.id], myServices());
   });
 }
 
@@ -1870,16 +1857,20 @@ async function attachTvAvailability(items) {
   if (!ids.length) return;
   const availability = await fetchTvAvailability(ids);
   items.forEach(m => {
-    if (m && typeof m.id === "number" && availability[m.id]) m.availability = availability[m.id];
+    if (m && typeof m.id === "number" && availability[m.id]) m.availability = asSeenBy(availability[m.id], myServices());
   });
 }
 
 async function loadMoviesResults(page = 1) {
   const m = state.Movies;
-  const filtered = Boolean(m.selectedGenres.length || m.year || m.minRating);
+  const filtered = Boolean(m.selectedGenres.length || m.year || m.minRating || m.mine);
+  const services = m.mine ? providerIds(myServices()) : [];
   let found;
-  if (m.sort === "trending" && !filtered) {
-    found = { results: state.Home.trending || [], total_pages: 1 };
+  if (m.mine && !services.length) {
+    found = { results: [], total_pages: 1 }; // the page asks them to pick one
+  } else if (m.sort === "trending" && !filtered) {
+    const trending = state.Home.trending || [];
+    found = { results: trending, total_pages: 1, failed: !trending.length };
   } else {
     // The trending list can't be filtered, so filters search every movie,
     // most popular first.
@@ -1888,17 +1879,22 @@ async function loadMoviesResults(page = 1) {
       year: m.year,
       minRating: m.minRating,
       sort: m.sort === "trending" ? "popularity.desc" : m.sort,
-      page
+      page,
+      services
     });
   }
-  const results = found.results || [];
+  // The answer repeats the services it was limited to. Without that, the list
+  // is every movie, and showing it as "on your services" would be wrong.
+  m.failed = Boolean(found.failed);
+  m.mineBroken = services.length > 0 && !m.failed && found.services !== services.join("|");
+  const results = m.mineBroken ? [] : found.results || [];
   await Promise.all([attachCommentCounts(results), attachAvailability(results)]);
   // The same movie can turn up on two pages when rankings shift in between.
   const have = new Set(page > 1 ? m.results.map(r => r.id) : []);
   m.results = page > 1 ? [...m.results, ...results.filter(r => !have.has(r.id))] : results;
-  m.total_results = found.total_results || m.results.length;
+  m.total_results = m.mineBroken ? 0 : found.total_results || m.results.length;
   m.page = page;
-  m.total_pages = found.total_pages || 1;
+  m.total_pages = m.mineBroken ? 1 : found.total_pages || 1;
 }
 
 async function refreshMovies() {
@@ -1938,6 +1934,7 @@ function attachMoviesFilterHandlers() {
       state.Movies.selectedGenres = [];
       state.Movies.year = "";
       state.Movies.minRating = 0;
+      state.Movies.mine = false;
       state.Movies.sort = "trending";
       state.Movies.loading = true;
       // Re-render Home (the "Browse All" grid now lives there, not on its
@@ -1996,6 +1993,7 @@ function attachTvHandlers() {
     if (!chip) return;
     const provider = chip.dataset.tvProvider;
     if (state.Tv.provider === provider) return;
+    setPicking(false);
 
     state.Tv.provider = provider;
     chips
@@ -2005,10 +2003,11 @@ function attachTvHandlers() {
         c.setAttribute("aria-pressed", String(c === chip));
       });
 
+    if (provider === "mine") return loadMyShows();
     if (provider === "all") {
       state.Tv.loading = false;
       state.Tv.failed = !state.Tv.popular.length;
-      renderTvShows(state.Tv);
+      paintTv();
       return;
     }
 
@@ -2021,8 +2020,92 @@ function attachTvHandlers() {
     state.Tv.measuredCount = data.measuredCount || 0;
     state.Tv.failed = Boolean(data.failed);
     state.Tv.totalResults = data.total_results || 0;
-    renderTvShows(state.Tv);
+    paintTv();
   });
+}
+
+function paintTv() {
+  renderTvShows(state.Tv);
+  syncBookmarkButtons();
+}
+
+// "My services" on the TV page: each service's list, dealt out in turn.
+async function loadMyShows() {
+  const mine = myServices();
+  state.Tv.loading = mine.length > 0;
+  state.Tv.failed = false;
+  paintTv();
+  if (!mine.length) return;
+  const lists = await Promise.all(SERVICES.filter(s => mine.includes(s.key)).map(s => fetchTvByProvider(s.ids[0])));
+  if (state.Tv.provider !== "mine" || String(mine) !== String(myServices())) return; // changed since
+  state.Tv.loading = false;
+  state.Tv.failed = lists.every(l => l.failed);
+  // A "#1 this week" is a rank on one service, so it says nothing in a mix.
+  state.Tv.results = mixed(lists.map(l => l.results || [])).slice(0, 40).map(show => ({ ...show, measured: false }));
+  paintTv();
+  await attachTvAvailability(state.Tv.results);
+  if (state.Tv.provider === "mine") paintTv();
+}
+
+// -------- "Only my services" (Home, TV and My List) --------
+function attachServicesHandler() {
+  if (document.__servicesBound) return;
+  document.__servicesBound = true;
+
+  const repaint = {
+    movies: () => {
+      const el = document.querySelector("#moviesServices");
+      if (el) el.innerHTML = state.Movies.mine ? servicePicker("movies") : "";
+      debounceMovies();
+    },
+    list: () => paintMyList(),
+    tv: () => loadMyShows()
+  };
+
+  document.addEventListener("click", e => {
+    const service = e.target.closest("[data-my-service]");
+    const flip = e.target.closest("[data-mine-switch]");
+    const kind = e.target.closest("[data-list-kind]");
+    let again;
+    if (service) {
+      setPicking(true);
+      toggleService(service.dataset.myService);
+      repaint[service.dataset.mineFor]();
+      again = `[data-my-service="${service.dataset.myService}"]`;
+    } else if (flip) {
+      const where = flip.dataset.mineSwitch;
+      const page = where === "movies" ? state.Movies : state.MyList;
+      page.mine = !page.mine;
+      setPicking(false);
+      flip.setAttribute("aria-checked", String(page.mine));
+      repaint[where]();
+      again = `[data-mine-switch="${where}"]`;
+    } else if (kind) {
+      state.MyList.kind = kind.dataset.listKind;
+      paintMyList();
+      again = `[data-list-kind="${kind.dataset.listKind}"]`;
+    }
+    // The button that was pressed has been drawn again; keep the keyboard on it.
+    if (again) document.querySelector(again)?.focus({ preventScroll: true });
+  });
+}
+
+function paintMyList() {
+  renderMyList(state.MyList);
+  syncBookmarkButtons();
+}
+
+// Which service each saved title is on. Shown on the posters, and what "Only my
+// services" goes by. Asked again whenever the list has something new.
+async function loadWhereToWatch() {
+  const items = listWatchlist();
+  const known = state.MyList.where;
+  const key = i => `${typeOf(i)}:${i.id}`;
+  if (!items.length || (known && items.every(i => key(i) in known))) return;
+  const found = await fetchWhereToWatch(items);
+  state.MyList.whereFailed = !found;
+  if (found) state.MyList.where = Object.fromEntries(items.map(i => [key(i), found[key(i)] || null]));
+  if (location.pathname === "/my-list") paintMyList();
 }
 
 // -------- In Theaters (ZIP lookup) --------
@@ -2194,7 +2277,7 @@ function attachGameAdaptationHandler() {
     btn.textContent = "Finding…";
     btn.disabled = true;
     try {
-      const results = await searchMovies(btn.dataset.adaptation);
+      const results = await searchTitles(btn.dataset.adaptation, { tv: false });
       if (results?.length) openInfoModal(results[0].id);
       else btn.textContent = "No adaptation found";
     } catch {
@@ -2548,7 +2631,7 @@ router.hooks({
           state.Tv.failed = Boolean(shows.value.failed);
           // The service logos arrive after the page does.
           attachTvAvailability(state.Tv.popular).then(() => {
-            if (state.Tv.provider === "all") renderTvShows(state.Tv);
+            if (state.Tv.provider === "all") paintTv();
           });
         }
         if (news.status === "fulfilled" && news.value) state.Tv.news = news.value;
@@ -2605,8 +2688,11 @@ router
     "/signup": () => render(state.Signup),
     "/profile": () => render(state.Profile),
     // About used to be a tab here.
-    "/my-list": () =>
-      new URLSearchParams(window.location.search).get("tab") === "about" ? router.navigate("/about") : render(state.MyList),
+    "/my-list": () => {
+      if (new URLSearchParams(window.location.search).get("tab") === "about") return router.navigate("/about");
+      render(state.MyList);
+      loadWhereToWatch();
+    },
     "/privacy": () => render(state.Privacy),
     "/movie/:id": ({ data }) => renderDetailPage("movie", data.id),
     "/show/:id": ({ data }) => renderDetailPage("show", data.id),
@@ -2644,3 +2730,12 @@ router
   })
   .notFound(() => render(state.ViewNotFound))
   .resolve();
+
+// Accounts need the database, and the rest of the site doesn't. While it's off,
+// log-in and sign-up are put away instead of failing after someone fills them in.
+accountsAreOn().then(on => {
+  if (on) return;
+  document.documentElement.dataset.accounts = "off";
+  if (location.pathname === "/login") render(state.Login);
+  if (location.pathname === "/signup") render(state.Signup);
+});

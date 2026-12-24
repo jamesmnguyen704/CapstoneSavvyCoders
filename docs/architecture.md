@@ -23,7 +23,8 @@ Every page is built from the same few functions, so pages can't drift apart:
 | File | Gives you |
 |---|---|
 | `views/_ui.js` | `pageHead` (still or poster wall, title, one line, controls), `sectionHead`, `ratingBadge`, `esc` |
-| `views/_cards.js` | `movieCard`: the one poster tile |
+| `views/_cards.js` | `movieCard` and `showCard`: the one poster tile. `saveButton`: the larger My List button |
+| `views/_services.js` | "Only my services": the switch and the service picker, on Home, TV and My List |
 | `views/_wire.js` | `wire`: the one news layout, with the spoiler shield and topic chips |
 | `views/_comingUp.js` | The dated list of movies and games |
 | `style.css` | Tokens and everything on a page |
@@ -44,6 +45,21 @@ its `popstate` listener has to run first.
 shows (`fetchHomeData`). `loadHomeRest` then fills dates, the movie browser and
 news, each into its own section, so a slow one can't hold up the rest. Fonts are
 served from `Assets/fonts`, not a third party.
+
+**My List and "My services"** live on the visitor's device
+(`services/watchlist.js`, `services/myServices.js`). TMDB numbers movies and shows
+separately, so a saved title is its type *and* its number; entries from before
+2026-12-24 have no type and are movies. The service filter for movies runs on the
+server (`/movies/discover?services=8|1796`), which repeats the services in its
+answer. A page that doesn't see them back shows nothing rather than every movie.
+
+**While the database is off,** `/status` says `accounts: false`, and the site puts
+away log-in, sign-up and ratings instead of letting people fill in a form that
+can't work. They come back by themselves when the database does.
+
+**Shared links.** Chat apps don't run JavaScript, so
+`netlify/edge-functions/link-preview.js` writes a title's own words and picture
+into the page for them. Only their user agents match it; visitors never do.
 
 **Not-found pages.** The build copies `index.html` to `404.html`. Netlify serves
 it with a real 404 status for anything `_redirects` doesn't list. A new route
@@ -129,8 +145,21 @@ No test framework dependency — uses Node's built-in test runner
 
 ```
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
-node --test views/*.test.js services/*.test.js   # no database or .env needed
+node --test views/*.test.js services/*.test.js netlify/lib/*.test.js   # no database or .env needed
 ```
+
+**In a browser.** `tests/browser/site.test.mjs` does what a visitor does, in real
+Chrome, against the built site and the real API server with a stand-in for TMDB
+and the news (`stand-in.mjs`). No keys, no network, no database.
+
+```
+VITE_BACKEND_URL=http://127.0.0.1:4998 npm run build
+npm install --prefix tests/browser
+node --test tests/browser/site.test.mjs
+```
+
+`.github/workflows/check.yml` runs these, plus the server tests that need no
+database, on every pull request.
 
 **`--test-concurrency=1` is required, not optional.** Node's test runner
 executes multiple test *files* concurrently by default. Several files here

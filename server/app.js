@@ -93,6 +93,8 @@ app.get("/status", (req, res) => {
   res.json({
     service: "Cinemetrics API",
     message: "Service healthy",
+    // Lets the site put sign-up and log-in away while the database is off.
+    accounts: mongoose.connection.readyState === 1,
     cache: cacheStats(),
     timestamp: new Date().toISOString()
   });

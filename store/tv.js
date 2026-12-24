@@ -4,7 +4,7 @@
 export default {
   header: "TV & Streaming",
   view: "Tv",
-  provider: "all",   // "all" or a TMDB watch-provider id
+  provider: "all",   // "all", "mine" or a TMDB watch-provider id
   providers: [],
   popular: [],
   topRated: [],

@@ -12,9 +12,26 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## TV in search and My List, "My services", link previews, automatic tests (2026-12-24, branch `feat/tv-lists-services`)
+
+- **Goal:** James: "anything else goes" to the five code-only jobs, "MongoDB is a
+  no go for now".
+- **New:** shows in search and My List; "Only my services" on Home, TV and My
+  List; Paramount+; a preview picture and words for each shared movie or show
+  link; log-in and sign-up put away while the database is off; real services
+  named on posters before cable channels.
+- **Server code changed**, so a merge deploys Render too. Until it does, search
+  finds movies only, and Home's service filter says it isn't answering.
+- **Tests run:** 69 small tests and 10 browser tests, all passing here. The pages
+  were also looked at with live data at phone and computer size.
+- **Not tested:** a real phone; a real chat app fetching a preview; anything that
+  needs the database.
+
 ## One look on every page + movie links, spoiler shield, dates (2026-12-24, PR #78, branch `feat/site-revamp`)
 
-Contains the tracker below (PR #77), so merging #78 covers both.
+**Merged 2026-12-24 at 11:55 AM Central**, with the tracker below (PR #77). Live on
+Netlify, where 37 of 37 visitor tasks pass. At 12:15 PM Render was still running
+the version before it; the cause isn't known yet.
 
 - **Goal:** James: "every single page needs to be revamped because they all look
   weird and don't match", plus new things to see.
@@ -40,8 +57,7 @@ Contains the tracker below (PR #77), so merging #78 covers both.
      `docs/bot-comments-handoff.md` and `server/scripts/bot-comments.js`. Change
      it before the database comes back, move it to an environment variable, and
      take it out of both files. Git history keeps the old one.
-  2. A shared movie link previews as the general site. Per-movie previews need a
-     Netlify Edge Function.
+  2. Done above: previews for shared movie links.
   3. Three games in the library have no cover: Grand Theft Auto VI, Gears of War:
      E-Day, The Legend of Zelda: Ocarina of Time.
 
@@ -323,6 +339,19 @@ an isolated test database, not just unit-tested in isolation:
   inventory, separately, not blocking publishing work.
 
 ## Active lanes (parallel Claude sessions)
+
+**Since 2026-12-24, one lane does the work in this repository: the Claude chat
+"CGPT Websites".** That's all code, branches and pull requests, plus the Render and
+Netlify settings. James's rule for any other session, "CGPT Websites Code"
+included:
+
+- **Stop here.** Don't start, change or push anything in this repository.
+- **The one exception:** James asks you, in your own session, for something CGPT
+  Websites can't do. Work on a branch of your own, and leave its branches and open
+  pull requests alone.
+- **If you've already started,** don't push. Tell James what you changed and wait.
+
+The table below is how it was split in October 2026, kept for the history.
 
 Three sessions run against this same working tree at once. Address each by name:
 
