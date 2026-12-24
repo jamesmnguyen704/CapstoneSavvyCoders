@@ -33,7 +33,8 @@ This endpoint only ever touches research metadata, never `Comment`/`User` data �
 
 ## How an account works
 
-- Every account signs up through the normal `/auth/signup` flow, password `Avengers2026!` for all of them, email pattern `{username}@mcu-roster.test` (anything ending in `.test` is how the admin panel and backfill scripts identify "this is a bot, not a real visitor").
+- Every account signs up through the normal `/auth/signup` flow, the same password for all of them (`BOT_ACCOUNT_PASSWORD` in `.env`, never written down here), email pattern `{username}@mcu-roster.test` (anything ending in `.test` is how the admin panel and backfill scripts identify "this is a bot, not a real visitor").
+- **The first password is public.** It was in this file and in `server/scripts/bot-comments.js` until 2026-12-24, and git history still has it. Before the database is back in use, give every account ending in `@mcu-roster.test` a new one and put that in `.env`. Until then, anyone who finds the old one can log in as a character.
 - `User.isCharacter: true` is the flag that drives the "🎭 Character" badge shown next to their name in comments, and gates them out of the admin Users panel's "real user" bucket.
 - `User.avatar` is a real TMDB actor photo (`https://image.tmdb.org/t/p/w300/{profile_path}`), fetched live via `GET /search/person?query={actor name}` — never guessed or invented.
 - **Usernames must be short and plain** — `doctordoom`, `wolverine`, `mysterio`. NOT punny handles like `metal_gear_dadneto`. This was a hard correction from the site owner partway through — don't regress on it.
