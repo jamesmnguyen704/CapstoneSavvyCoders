@@ -340,6 +340,19 @@ an isolated test database, not just unit-tested in isolation:
 
 ## Active lanes (parallel Claude sessions)
 
+**Since 2026-12-24, one lane does the work in this repository: the Claude chat
+"CGPT Websites".** That's all code, branches and pull requests, plus the Render and
+Netlify settings. James's rule for any other session, "CGPT Websites Code"
+included:
+
+- **Stop here.** Don't start, change or push anything in this repository.
+- **The one exception:** James asks you, in your own session, for something CGPT
+  Websites can't do. Work on a branch of your own, and leave its branches and open
+  pull requests alone.
+- **If you've already started,** don't push. Tell James what you changed and wait.
+
+The table below is how it was split in October 2026, kept for the history.
+
 Three sessions run against this same working tree at once. Address each by name:
 
 | Name | Scope | Notes |
