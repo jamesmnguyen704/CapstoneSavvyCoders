@@ -29,7 +29,7 @@ Contains the tracker below (PR #77), so merging #78 covers both.
   problems. Fixed here except the two under "Open".
 - **Tests run:** 37 visitor tasks and 30 rechecks of the review in desktop Chrome
   (13 pages at 320 to 1920px, nine phone sizes, tablet pop-ups, 200% text, the
-  API blocked, planted code). 27 front-end tests. Server tests that need no
+  API blocked, planted code). 23 front-end tests. Server tests that need no
   database pass, including new ones for the changes above against a stand-in for
   TMDB.
 - **Not tested:** a real phone or TV remote; Safari or Firefox; anything that
