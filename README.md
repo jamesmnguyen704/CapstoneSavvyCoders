@@ -35,7 +35,7 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 | 🎞️ **Movies** | Trending, popular and top-rated, with genre / year / rating / sort filters, plus a movie-news wire (12 RSS sources + The Guardian) right on the home page |
 | 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock — with its own news rail alongside |
 | 🎟️ **In Theaters** | Enter a ZIP → what's playing + the closest cinemas within 25 miles |
-| 🎮 **Games** | What's on the radar, a 16-feed gaming wire, and a personal library with cover art |
+| 🎮 **Games** | What's on the radar, a 16-feed gaming wire, and a personal library with cover art, plus a row on the home page next to what's in theaters |
 | 📍 **Where to watch** | A streaming-provider badge (or a theater icon) right on the poster, batched and cached so it doesn't cost a TMDB call per card |
 
 **Track**

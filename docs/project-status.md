@@ -20,9 +20,17 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
   - New: `views/_roadData.js` (titles and maths, pure), `views/_road.js`
     (markup), `services/road.js` (saved ticks), `views/_roadData.test.js`,
     `layout.css`.
-  - Edited: `views/marvel.js`, `views/home.js`, `index.js`, `marvel-theme.css`,
+  - Edited: `views/marvel.js`, `views/home.js`, `views/games.js`, `index.js`,
+    `services/api.js`, `package.json` (build script), `marvel-theme.css`,
     `index.html` (one `<link>`), `README.md`, docs. No server code, and
     `style.css` is untouched.
+- **Home shows movies and games:** two rows, "Movies in theaters" and "Games on
+  the shelf", in the same card shape. The movies row uses `now_playing`, which
+  Home already fetched and never showed.
+- **Game covers come from the website now.** `npm run build` copies
+  `Assets/game-covers` and `Assets/console-logos` into `dist/`. Before, they came
+  from the API host, which has been running pre-Oct-18 code without them, so
+  every cover on the live site was broken.
 - **Replaced on the Marvel page:** the "Catch up before Doomsday" card and the
   three date cards. The same list and dates are in the tracker.
 - **Tests run:** 7/7 in `views/_roadData.test.js`; the 26 server tests that need
@@ -30,8 +38,10 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 - **Confirmed in a browser** (production build, live API responses replayed):
   ticking, unticking, whole phases, both lists, reload, blocked storage and
   keyboard, at 390px and 1366px. All 12 pages checked at 360, 390, 768, 1366 and
-  1920px: nothing runs off the screen and no text touches its edge. `/big-screen`
-  renders pixel-identical to before.
+  1920px after scrolling to the bottom with every picture loaded: nothing runs
+  off the screen and no picture is broken. A first pass missed that Games ran
+  off a phone's right side, because it measured before the lazy covers loaded.
+  `/big-screen` is unchanged except that its game covers and console logos load.
 - **Known limitations:** checked in desktop Chrome's phone mode, not on a real
   phone. Ticks don't sync between devices. Daredevil: Born Again season 3 is
   listed as "Expected March 2027" and joins the count once it has a `date`.
