@@ -1,6 +1,9 @@
 // File: views/_cards.js
 // Purpose: Shared card helpers used by Movies / Home / other grids.
 import html from "html-literal";
+import { ratingBadge } from "./_ui.js";
+
+const TMDB_IMG = "https://image.tmdb.org/t/p";
 
 // Escapes for both attribute and text contexts — TMDB titles and overviews are
 // community-edited, so they reach us as untrusted HTML and land in innerHTML.
@@ -51,71 +54,57 @@ export function availabilityIcon(movie) {
 // `dateLabel` is for Upcoming/Releases — a formatted date string shown under
 // the title instead of over the poster, so it doesn't collide with the
 // trailer button now sitting bottom-left of the poster.
-export function movieCard(movie, { dateLabel = null } = {}) {
-  const poster = movie.poster_path
-    ? `https://image.tmdb.org/t/p/w500${movie.poster_path}`
-    : "https://via.placeholder.com/300x450?text=No+Image";
-  const rating =
-    typeof movie.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average.toFixed(1)
-      : null;
-  const commentCount =
-    typeof movie.commentCount === "number" ? movie.commentCount : 0;
+export function movieCard(movie, { meta, trailer = true, extra = "" } = {}) {
+  const poster = movie.poster_path;
+  const commentCount = typeof movie.commentCount === "number" ? movie.commentCount : 0;
+  const title = escapeAttr(movie.title);
+  const under = meta === undefined ? (movie.release_date || "").slice(0, 4) : meta;
 
+  // The poster itself opens the details. It's a real button under the smaller
+  // ones, so the whole tile works by mouse, touch and keyboard.
   return html`
-    <div class="movie-card" data-movie-id="${movie.id}">
-      <div class="movie-poster-wrap">
-        <img
-          src="${poster}"
-          alt="${escapeAttr(movie.title)}"
-          class="movie-poster"
-          loading="lazy"
-        />
-        <div class="card-top-left">
-          ${rating ? `<span class="card-rating">★ ${rating}</span>` : ""}
-          ${availabilityIcon(movie)}
-        </div>
-        <button class="info-btn" type="button" data-id="${movie.id}" aria-label="More info">
-          <i class="fa-solid fa-circle-info"></i>
-        </button>
-        <button class="trailer-btn card-trailer" data-id="${movie.id}" aria-label="Watch trailer">
-          <i class="fa-solid fa-play"></i>
-        </button>
-        ${commentCount > 0
-          ? `<button
-               class="comment-btn card-comments"
-               data-movieid="${movie.id}"
-               aria-label="${commentCount} comment${commentCount === 1 ? "" : "s"}"
-             >
-               <i class="fa-regular fa-comment"></i> ${commentCount}
-             </button>`
-          : ""}
-      </div>
-
-      <div class="movie-card-meta">
-        <h3 class="movie-title">${escapeAttr(movie.title)}</h3>
-        ${dateLabel ? `<span class="movie-card-date">${escapeAttr(dateLabel)}</span>` : ""}
-        <button
-          class="card-bookmark card-bookmark--inline"
-          type="button"
-          aria-label="Add to My List"
-          data-movie='${encodeMovie(movie)}'
-        >
-          <i class="fa-regular fa-bookmark"></i>
+    <article class="tile movie-card" data-movie-id="${movie.id}">
+      <div class="tile__art">
+        ${
+          poster
+            ? `<img src="${TMDB_IMG}/w342${poster}"
+                 srcset="${TMDB_IMG}/w185${poster} 185w, ${TMDB_IMG}/w342${poster} 342w, ${TMDB_IMG}/w500${poster} 500w"
+                 sizes="(max-width: 640px) 45vw, 200px" alt="" loading="lazy" />`
+            : `<span class="tile__blank" aria-hidden="true">${title}</span>`
+        }
+        <a class="tile__open info-btn" href="/movie/${movie.id}" data-id="${movie.id}" aria-label="${title}"></a>
+        <span class="tile__top">${ratingBadge(movie.vote_average)}${availabilityIcon(movie)}</span>
+        ${
+          trailer
+            ? `<button class="icon-btn tile__play trailer-btn" type="button" data-id="${movie.id}" data-title="${title}" aria-label="Watch the ${title} trailer">
+                 <i class="fa-solid fa-play" aria-hidden="true"></i>
+               </button>`
+            : ""
+        }
+        <button class="icon-btn tile__save card-bookmark" type="button" aria-label="Add ${title} to My List" data-movie='${encodeMovie(movie)}'>
+          <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
         </button>
       </div>
-    </div>
+      <h3 class="tile__title">${title}</h3>
+      ${under ? `<p class="tile__meta">${escapeAttr(under)}</p>` : ""}
+      ${
+        commentCount > 0
+          ? `<button class="tile__talk comment-btn" data-movieid="${movie.id}">${commentCount} comment${commentCount === 1 ? "" : "s"}</button>`
+          : ""
+      }
+      ${extra}
+    </article>
   `;
 }
+
 
 export function skeletonCards(count = 12) {
   return Array.from({ length: count })
     .map(
       () => `
-      <div class="movie-card skeleton-card">
-        <div class="skeleton skeleton-poster"></div>
-        <div class="skeleton skeleton-line"></div>
-        <div class="skeleton skeleton-line skeleton-line--short"></div>
+      <div class="tile" aria-hidden="true">
+        <div class="tile__art skeleton"></div>
+        <div class="skeleton tile__wait"></div>
       </div>
     `
     )

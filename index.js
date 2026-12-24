@@ -2,6 +2,7 @@
 // client side— initializes router, fetches data, and renders views.
 // Notes: Attaches auth handlers, intro/trailer modal logic, and router hooks to populate state.
 
+import { closeOverlay, dismissOverlays, openOverlay, registerOverlay } from "./services/overlays";
 import { Header, Nav, Main, Footer } from "./components";
 import CommentsComponent from "./components/Comments";
 import * as state from "./store";
@@ -31,8 +32,11 @@ import {
   fetchNewsTab,
   fetchInTheaters,
   fetchTheatersNear,
+  fetchNowPlaying,
+  fetchTrending,
   fetchTvShows,
   fetchTvByProvider,
+  fetchTvDetails,
   fetchTopRated,
   fetchMovieDetails,
   fetchDoomsday,
@@ -45,8 +49,13 @@ import { renderMoviesResults } from "./views/movies";
 import { renderGamesResults, gameModalContent } from "./views/games";
 import { renderTheaterResults } from "./views/theaters";
 import { renderTvShows } from "./views/tv";
-import { DEFAULT_ZIP } from "./store/theaters";
 import { skeletonCards } from "./views/_cards";
+import { handleWireClick } from "./views/_wire";
+import { posterUrl, wallPictures } from "./views/_ui";
+import { showDetail } from "./views/_showDetail";
+import { setSpoilersHidden } from "./services/spoilers";
+import { toIcs } from "./services/calendar";
+import { watchForSlowServer } from "./services/wake";
 import {
   listWatchlist,
   toggleWatchlist,
@@ -63,6 +72,8 @@ const API_BASE =
   process.env.VITE_BACKEND_URL ||
   (typeof window !== "undefined" && window.__API_BASE__) ||
   "http://localhost:3000";
+
+watchForSlowServer();
 
 const router = new Navigo("/");
 
@@ -95,22 +106,40 @@ function getModalEls() {
 }
 
 function openIntroModal() {
-  const { modal, frame, video } = getModalEls();
-  if (!modal || !frame || !video) return;
-
-  // show modal
-  modal.classList.remove("hidden");
-
-  // hide iframe trailer
-  frame.src = "";
-  frame.classList.add("hidden");
-
-  // show video teaser
-  video.classList.remove("hidden");
-  video.src = teaserMp4;
-  video.currentTime = 0;
-  video.play().catch(() => {});
+  openOverlay({ kind: "video", intro: true });
 }
+
+registerOverlay("video", {
+  element: () => document.querySelector("#trailerModal"),
+  show: view => {
+    const { frame, video } = getModalEls();
+    if (view.intro) {
+      video.classList.remove("hidden");
+      video.src = teaserMp4;
+      video.play().catch(() => {});
+      return;
+    }
+    // A fresh frame each time: changing the address of an old one would add a
+    // step to the browser's history and break the back button. `rel=0` keeps
+    // YouTube from suggesting unrelated videos; `playsinline` is for iPhones.
+    const next = frame.cloneNode(false);
+    next.src = `https://www.youtube.com/embed/${view.key}?autoplay=1&rel=0&playsinline=1`;
+    next.title = view.title ? `${view.title} trailer` : "Trailer";
+    next.classList.remove("hidden");
+    frame.replaceWith(next);
+  },
+  hide: () => {
+    const { frame, video } = getModalEls();
+    const empty = frame.cloneNode(false);
+    empty.removeAttribute("src");
+    empty.classList.add("hidden");
+    frame.replaceWith(empty);
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    video.classList.add("hidden");
+  }
+});
 
 // Pick the best YouTube clip TMDB gave us. Plenty of titles — especially
 // unreleased ones — have no `Trailer` at all, so fall back through Teaser →
@@ -128,43 +157,6 @@ function pickTrailer(videos = []) {
     yt[0] ||
     null
   );
-}
-
-function openTrailerModal(youtubeKey) {
-  const { modal, frame, video } = getModalEls();
-  if (!modal || !frame || !video) return;
-
-  // show modal
-  modal.classList.remove("hidden");
-
-  // stop/hide intro video
-  video.pause();
-  video.src = "";
-  video.load();
-  video.classList.add("hidden");
-
-  // show iframe trailer. `rel=0` keeps YouTube from suggesting unrelated
-  // videos on the end card; `playsinline` matters on iOS Safari.
-  frame.classList.remove("hidden");
-  frame.src = `https://www.youtube.com/embed/${youtubeKey}?autoplay=1&rel=0&playsinline=1`;
-}
-
-function closeTrailerModal() {
-  const { modal, frame, video } = getModalEls();
-  if (!modal || !frame || !video) return;
-
-  // stop iframe
-  frame.src = "";
-  frame.classList.add("hidden");
-
-  // stop video
-  video.pause();
-  video.src = "";
-  video.load();
-  video.classList.add("hidden");
-
-  // hide modal
-  modal.classList.add("hidden");
 }
 
 // to prevent duplicate event listeners
@@ -194,35 +186,20 @@ function attachModalListenersOnce() {
         const trailer = pickTrailer(videos);
 
         if (!trailer) {
-          alert("No trailer available");
+          showToast("No trailer for this one yet", "info");
           return;
         }
 
-        openTrailerModal(trailer.key);
+        openOverlay({ kind: "video", key: trailer.key, title: trailerBtn.dataset.title });
       } catch (err) {
         console.error("Trailer fetch error:", err);
-        alert("Trailer error — check console.");
+        showToast("The trailer didn't load. Try again in a minute.", "error");
       }
       return;
     }
 
-    // Close button
-    if (e.target.closest(".close-modal")) {
-      e.preventDefault();
-      closeTrailerModal();
-      return;
-    }
-
-    // Click outside content closes (backdrop)
-    const modal = document.querySelector("#trailerModal");
-    if (modal && e.target === modal) {
-      closeTrailerModal();
-    }
-  });
-
-  // ESC closes
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape") closeTrailerModal();
+    // Click outside the video closes it.
+    if (e.target.id === "trailerModal") closeOverlay();
   });
 }
 
@@ -251,8 +228,8 @@ async function render(st = state.Home) {
   // showing the same bare "Cinemetrics" regardless of what's on screen.
   document.title =
     st.header && st.header !== "Cinemetrics"
-      ? `${st.header} — Cinemetrics`
-      : "Cinemetrics — Movies, TV & Games Discovery";
+      ? `${st.header} | Cinemetrics`
+      : "Cinemetrics | Movies, TV and games";
 
   setRobotsMeta(st === state.ViewNotFound || Boolean(st._entityNotFound));
 
@@ -273,6 +250,7 @@ async function render(st = state.Home) {
   attachAuthHandlers();
   attachLogout();
   attachMobileMenu();
+  attachSearchToggle();
   attachCommentHandlers();
   attachScrollAwareNav();
   attachSearchHandlers();
@@ -290,13 +268,23 @@ async function render(st = state.Home) {
   attachHotTakesTabs();
   attachDoomsdayCountdown();
   attachHeroSlideshows();
+  attachHomeHero();
   attachRoadHandler();
+  attachWireHandler();
+  attachDatesHandler();
+  attachPickOneHandler();
+  fillPosterWall();
   syncBookmarkButtons();
 
   // Home's banner promises the road, so land on it rather than the hero above.
   if (jumpToRoad && st === state.Marvel) {
     jumpToRoad = false;
     document.querySelector("#mvRoadTitle")?.scrollIntoView();
+  }
+  // Same for Home's "See all dates".
+  if (jumpToDates && st === state.Theaters) {
+    jumpToDates = false;
+    document.querySelector("#comingUp")?.scrollIntoView();
   }
 }
 
@@ -345,6 +333,133 @@ function attachHeroSlideshows() {
   });
 }
 
+// Home's featured films: tap a picture to choose, or it moves on every 8
+// seconds. It stops for good once someone chooses, and never moves by itself
+// for people who ask for less motion.
+let heroTimer = null;
+function attachHomeHero() {
+  clearInterval(heroTimer);
+  const hero = document.querySelector("#homeHero");
+  if (!hero) return;
+  const slides = [...hero.querySelectorAll("[data-hero-slide]")];
+  const picks = [...hero.querySelectorAll("[data-hero-pick]")];
+  let current = 0;
+
+  const show = async i => {
+    const img = slides[i].querySelector("img");
+    img.loading = "eager";
+    await img.decode().catch(() => {});
+    slides.forEach((s, n) => (s.hidden = n !== i));
+    picks.forEach((p, n) => {
+      p.classList.toggle("is-on", n === i);
+      p.setAttribute("aria-pressed", String(n === i));
+    });
+    current = i;
+  };
+
+  picks.forEach((p, i) =>
+    p.addEventListener("click", () => {
+      clearInterval(heroTimer);
+      show(i);
+    })
+  );
+
+  if (slides.length < 2 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  heroTimer = setInterval(() => {
+    if (document.hidden || hero.matches(":hover, :focus-within")) return;
+    show((current + 1) % slides.length);
+  }, 8000);
+}
+
+// News sections: reveal a covered headline, the spoiler switch, topics, more.
+function attachWireHandler() {
+  if (document.__wireBound) return;
+  document.__wireBound = true;
+  document.addEventListener("click", e => {
+    if (handleWireClick(e.target, { setHidden: setSpoilersHidden })) e.preventDefault();
+  });
+}
+
+// "Add date" saves a small calendar file; "Show more dates" unfolds the list.
+let jumpToDates = false;
+function attachDatesHandler() {
+  if (document.__datesBound) return;
+  document.__datesBound = true;
+
+  document.addEventListener(
+    "click",
+    e => {
+      const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
+      if (!newTab && e.target.closest("[data-to-dates]")) jumpToDates = true;
+    },
+    true
+  );
+
+  document.addEventListener("click", e => {
+    const more = e.target.closest("[data-soon-more]");
+    if (more) {
+      const hidden = [...more.closest("section").querySelectorAll(".soon__row[hidden]")];
+      hidden.forEach(row => (row.hidden = false));
+      more.remove();
+      hidden[0]?.querySelector("button")?.focus();
+      return;
+    }
+
+    const btn = e.target.closest("[data-ics]");
+    if (!btn) return;
+    let item;
+    try {
+      item = JSON.parse(btn.dataset.ics);
+    } catch {
+      return;
+    }
+    const url = URL.createObjectURL(new Blob([toIcs([item])], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${item.title.replace(/[^\p{L}\p{N} ]/gu, "").trim() || "release"}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    showToast(`Calendar file saved. Open it to add ${item.title}.`, "success", 4000);
+  });
+}
+
+// My List: open a random saved movie.
+function attachPickOneHandler() {
+  if (document.__pickBound) return;
+  document.__pickBound = true;
+  let last = null;
+  document.addEventListener("click", e => {
+    if (!e.target.closest("[data-pick-one]")) return;
+    const items = listWatchlist();
+    const choices = items.length > 1 ? items.filter(i => i.id !== last) : items;
+    if (!choices.length) return;
+    last = choices[Math.floor(Math.random() * choices.length)].id;
+    openInfoModal(last);
+  });
+}
+
+// Pages without a film of their own open on this week's trending posters.
+async function fillPosterWall() {
+  const wall = document.querySelector("[data-wall]");
+  if (!wall) return;
+  if (!state.Home.trending.length) state.Home.trending = await fetchTrending();
+  const posters = state.Home.trending.filter(m => m.poster_path).map(m => posterUrl(m.poster_path));
+  wall.innerHTML = wallPictures(posters);
+}
+
+// The server sleeps between visits. Say so instead of leaving a blank wait.
+window.addEventListener("api:slow", e => {
+  let bar = document.querySelector("#wakeNote");
+  if (!bar) {
+    bar = document.createElement("p");
+    bar.id = "wakeNote";
+    bar.setAttribute("role", "status");
+    document.body.appendChild(bar);
+  }
+  bar.textContent = e.detail ? "Waking up the server. The first visit can take up to a minute." : "";
+  bar.hidden = !e.detail;
+});
+
 // Doomsday countdown — the view renders correct digits at paint, this just
 // keeps them moving. The interval is cleared on the next render so navigating
 // away doesn't leave it ticking against a detached node.
@@ -367,8 +482,7 @@ function attachDoomsdayCountdown() {
     if (diff <= 0) {
       clearInterval(countdownTimer);
       countdownTimer = null;
-      el.innerHTML = `<span class="doom-countdown-live">In theaters now</span>`;
-      el.classList.add("doom-countdown--out");
+      el.textContent = "Out now";
       return;
     }
     const d = Math.floor(diff / 86400000);
@@ -395,12 +509,9 @@ function paintRouteSkeleton(st) {
 
   root.innerHTML = `
     ${Header(st)}
-    <main class="route-skeleton" aria-busy="true" aria-live="polite">
-      <div class="route-skeleton__head">
-        <div class="skeleton skeleton-line route-skeleton__kicker"></div>
-        <div class="skeleton skeleton-line route-skeleton__title"></div>
-      </div>
-      <div class="movies-grid">${skeletonCards(12)}</div>
+    <main class="page" aria-busy="true">
+      <div class="page-head"><div class="page-head__in"><div class="skeleton wait-title"></div><div class="skeleton wait-line"></div></div></div>
+      <section class="band"><div class="tiles">${skeletonCards(12)}</div></section>
     </main>
     ${Footer(st)}
   `;
@@ -408,6 +519,7 @@ function paintRouteSkeleton(st) {
   // Only the chrome is interactive while loading — nav, menu, search.
   router.updatePageLinks();
   attachMobileMenu();
+  attachSearchToggle();
   attachScrollAwareNav();
   attachSearchHandlers();
 }
@@ -418,7 +530,9 @@ function paintRouteSkeleton(st) {
 const SKELETON_ROUTES = {
   home: () => [state.Home, state.Home.trending],
   movies: () => [state.Movies, state.Movies.results],
-  marvel: () => [state.Marvel, state.Marvel.marvel]
+  marvel: () => [state.Marvel, state.Marvel.marvel],
+  tv: () => [state.Tv, state.Tv.popular],
+  theaters: () => [state.Theaters, state.Theaters.results]
 };
 
 function maybePaintSkeleton(view) {
@@ -600,6 +714,24 @@ function attachMobileMenu() {
     if (e.target.closest("#nav-links") || e.target.closest("#menu-icon")) return;
     close();
   });
+
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape" || !links.classList.contains("open")) return;
+    close();
+    btn.focus();
+  });
+}
+
+// Phones: the search box opens under the bar from its own button.
+function attachSearchToggle() {
+  const btn = document.querySelector("#searchToggle");
+  const box = document.querySelector("#navSearchBox");
+  if (!btn || !box) return;
+  btn.addEventListener("click", () => {
+    const open = box.classList.toggle("open");
+    btn.setAttribute("aria-expanded", String(open));
+    if (open) box.querySelector("input").focus();
+  });
 }
 
 // Comments: submit + delete handlers (re-attached after each render).
@@ -743,24 +875,13 @@ function ensureChrome() {
   infoModal.innerHTML = `
     <div class="info-modal-backdrop"></div>
     <div class="info-modal-sheet">
-      <button class="info-modal-close" type="button" aria-label="Close">&times;</button>
+      <button class="info-modal-close" type="button" aria-label="Close" data-overlay-close>&times;</button>
       <div class="info-modal-body"><div class="info-modal-loading">Loading…</div></div>
     </div>
   `;
   document.body.appendChild(infoModal);
 
-  // Close on backdrop click + Escape key.
-  infoModal
-    .querySelector(".info-modal-backdrop")
-    .addEventListener("click", closeInfoModal);
-  infoModal
-    .querySelector(".info-modal-close")
-    .addEventListener("click", closeInfoModal);
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !infoModal.classList.contains("hidden")) {
-      closeInfoModal();
-    }
-  });
+  infoModal.querySelector(".info-modal-backdrop").addEventListener("click", closeOverlay);
 }
 
 // -------- Toasts --------
@@ -895,7 +1016,7 @@ function attachMyListTabs() {
   if (!tabs.length) return;
   tabs.forEach(btn => {
     btn.addEventListener("click", () => {
-      const next = ["about", "users", "bots"].includes(btn.dataset.tab) ? btn.dataset.tab : "list";
+      const next = ["users", "bots"].includes(btn.dataset.tab) ? btn.dataset.tab : "list";
       const url = new URL(window.location.href);
       if (next === "list") url.searchParams.delete("tab");
       else url.searchParams.set("tab", next);
@@ -903,6 +1024,14 @@ function attachMyListTabs() {
       render(state.MyList);
     });
   });
+}
+
+// null means the comment server didn't answer, which isn't the same as "nobody
+// has commented yet".
+async function loadThreads() {
+  const threads = await fetchTopThreads(state.HotTakes.audience);
+  state.HotTakes.failed = threads === null;
+  state.HotTakes.threads = threads || [];
 }
 
 // Hot Takes / Character Chaos tab switch — same URL-query pattern as My
@@ -924,7 +1053,7 @@ function attachHotTakesTabs() {
       state.HotTakes.audience = next;
       state.HotTakes.loading = true;
       render(state.HotTakes);
-      state.HotTakes.threads = await fetchTopThreads(next);
+      await loadThreads();
       state.HotTakes.loading = false;
       render(state.HotTakes);
     });
@@ -950,21 +1079,71 @@ function syncBookmarkButtons() {
 }
 
 // -------- Movie detail (Info) modal --------
-async function openInfoModal(movieId) {
-  openGameKey = null;
+function openInfoModal(movieId) {
   ensureChrome();
-  const modal = document.querySelector("#infoModal");
-  const body = modal.querySelector(".info-modal-body");
-  if (!modal || !body) return;
+  openOverlay({ kind: "movie", id: Number(movieId) });
+}
 
+const infoSheet = {
+  element: () => document.querySelector("#infoModal"),
+  body: () => document.querySelector("#infoModal .info-modal-body"),
+  // Whatever was asked for last wins, however slowly the first one loads.
+  hide: () => {
+    openGameKey = null;
+    detailWanted.delete(infoSheet.body());
+  }
+};
+const detailWanted = new WeakMap();
+
+registerOverlay("movie", {
+  element: infoSheet.element,
+  hide: infoSheet.hide,
+  url: view => `/movie/${view.id}`,
+  show: view => showMovieDetails(infoSheet.body(), view.id)
+});
+
+registerOverlay("show", {
+  element: infoSheet.element,
+  hide: infoSheet.hide,
+  url: view => `/show/${view.id}`,
+  show: view => showTvDetails(infoSheet.body(), view.id)
+});
+
+const DETAIL_FAILED = `
+  <div class="info-modal-loading">
+    <p>Couldn't load this one. It may not exist, or the server may be waking up. Try again in a minute.</p>
+  </div>`;
+
+async function showTvDetails(body, id, { page = false } = {}) {
+  const ask = Symbol(id);
+  detailWanted.set(body, ask);
   body.innerHTML = `<div class="info-modal-loading">Loading…</div>`;
-  modal.classList.remove("hidden");
-  document.body.classList.add("no-scroll");
+  const show = await fetchTvDetails(id);
+  if (detailWanted.get(body) !== ask) return null;
+  body.innerHTML = show ? showDetail(show, { heading: page ? "h1" : "h2" }) : DETAIL_FAILED;
+  return show;
+}
 
-  const data = await fetchMovieDetails(movieId);
+// Fills the pop-up, or the movie's own page, with everything about one movie.
+async function showMovieDetails(body, movieId, { page = false } = {}) {
+  const ask = Symbol(movieId);
+  detailWanted.set(body, ask);
+  body.innerHTML = `<div class="info-modal-loading">Loading…</div>`;
+  body.scrollTop = 0;
+
+  const modalCurrentUser = getCurrentUser();
+  // Cinemetrics' own rating and watched state is kept apart from TMDB's score.
+  // Signed-out visitors just see the community number.
+  const [data, modalComments, myMedia, communityRating] = await Promise.all([
+    fetchMovieDetails(movieId),
+    fetchComments(movieId),
+    modalCurrentUser ? fetchUserMedia(movieId) : { rating: null, watched: false, watchlisted: false },
+    fetchCommunityRating(movieId)
+  ]);
+  if (detailWanted.get(body) !== ask) return null;
   if (!data) {
-    body.innerHTML = `<div class="info-modal-loading">Could not load details.</div>`;
-    return;
+    body.innerHTML = DETAIL_FAILED;
+    return null;
   }
 
   const escapeHtml = v =>
@@ -991,15 +1170,15 @@ async function openInfoModal(movieId) {
   const cast = (data.cast || [])
     .map(
       c => `
-    <div class="info-cast-card" data-person-id="${c.id}" role="button" tabindex="0" aria-label="View ${escapeHtml(c.name)}">
+    <button type="button" class="info-cast-card" data-person-id="${c.id}">
       ${
         c.profile_path
-          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="${escapeHtml(c.name)}" loading="lazy" />`
-          : `<div class="info-cast-placeholder" aria-hidden="true">👤</div>`
+          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="" loading="lazy" />`
+          : `<span class="info-cast-placeholder" aria-hidden="true"></span>`
       }
       <span class="info-cast-name">${escapeHtml(c.name)}</span>
       <span class="info-cast-character">${escapeHtml(c.character || "")}</span>
-    </div>
+    </button>
   `
     )
     .join("");
@@ -1009,15 +1188,15 @@ async function openInfoModal(movieId) {
   const crew = (data.crew || [])
     .map(
       c => `
-    <div class="info-cast-card info-crew-card" data-person-id="${c.id}" role="button" tabindex="0" aria-label="View ${escapeHtml(c.name)}">
+    <button type="button" class="info-cast-card" data-person-id="${c.id}">
       ${
         c.profile_path
-          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="${escapeHtml(c.name)}" loading="lazy" />`
-          : `<div class="info-cast-placeholder" aria-hidden="true">🎬</div>`
+          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="" loading="lazy" />`
+          : `<span class="info-cast-placeholder" aria-hidden="true"></span>`
       }
       <span class="info-cast-name">${escapeHtml(c.name)}</span>
-      <span class="info-cast-character info-crew-job">${escapeHtml(c.job || "")}</span>
-    </div>
+      <span class="info-cast-character">${escapeHtml(c.job || "")}</span>
+    </button>
   `
     )
     .join("");
@@ -1070,7 +1249,7 @@ async function openInfoModal(movieId) {
                     year: "numeric"
                   })
                 : "";
-              const text = String(r.content || "").replace(/\s+/g, " ").trim();
+              const text = String(r.content || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
               const clipped = text.length > 320 ? `${text.slice(0, 319)}…` : text;
               return `
                 <article class="info-review">
@@ -1086,7 +1265,7 @@ async function openInfoModal(movieId) {
                   <p class="info-review-text">${escapeHtml(clipped)}</p>
                   ${
                     r.url
-                      ? `<a class="info-review-link" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">Read full review →</a>`
+                      ? `<a class="info-review-link" href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer">Read the full review</a>`
                       : ""
                   }
                 </article>`;
@@ -1116,7 +1295,7 @@ async function openInfoModal(movieId) {
         <span class="info-similar-title">${escapeHtml(m.title)}</span>
         <span class="info-similar-meta">
           ${sYear ? `<span>${sYear}</span>` : ""}
-          ${sRating ? `<span class="news-dot">·</span><span>★ ${sRating}</span>` : ""}
+          ${sRating ? `<b class="num">${sRating}</b>` : ""}
         </span>
       </span>
     </button>
@@ -1124,21 +1303,11 @@ async function openInfoModal(movieId) {
     })
     .join("");
 
-  const modalComments = await fetchComments(data.id);
-  const modalCurrentUser = getCurrentUser();
-
-  // Cinemetrics' own rating/watched state, kept visibly separate from TMDB's
-  // score above — logged-out visitors just see the community number with no
-  // personal controls, rather than the fetch failing the whole modal.
-  const [myMedia, communityRating] = await Promise.all([
-    modalCurrentUser ? fetchUserMedia(data.id) : Promise.resolve({ rating: null, watched: false, watchlisted: false }),
-    fetchCommunityRating(data.id)
-  ]);
-
+  const sub = page ? "h2" : "h3"; // section headings sit one level under the title
   body.innerHTML = `
     ${
       data.backdrop_path
-        ? `<div class="info-backdrop" style="background-image: url('https://image.tmdb.org/t/p/original${data.backdrop_path}')"></div>`
+        ? `<div class="info-backdrop" style="background-image: url('https://image.tmdb.org/t/p/w1280${data.backdrop_path}')"></div>`
         : `<div class="info-backdrop info-backdrop--placeholder"></div>`
     }
     <div class="info-content">
@@ -1150,23 +1319,23 @@ async function openInfoModal(movieId) {
         }
       </div>
       <div class="info-main">
-        <h2 class="info-title">${escapeHtml(data.title)}</h2>
+        <${page ? "h1" : "h2"} class="info-title">${escapeHtml(data.title)}</${page ? "h1" : "h2"}>
         ${data.tagline ? `<p class="info-tagline">${escapeHtml(data.tagline)}</p>` : ""}
         <div class="info-meta">
           ${year ? `<span>${year}</span>` : ""}
           ${data.certification ? `<span class="info-cert">${escapeHtml(data.certification)}</span>` : ""}
-          ${runtime ? `<span class="news-dot">·</span><span>${runtime}</span>` : ""}
+          ${runtime ? `<span>${runtime}</span>` : ""}
           ${
             rating
-              ? `<span class="news-dot">·</span><span>★ ${rating}${
+              ? `<span><b class="num">${rating}</b>${
                   data.vote_count ? ` <span class="info-votes">(${formatVotes(data.vote_count)})</span>` : ""
                 }</span>`
               : ""
           }
-          ${data.director ? `<span class="news-dot">·</span><span>Dir. ${escapeHtml(data.director.name)}</span>` : ""}
+          ${data.director ? `<span>Directed by ${escapeHtml(data.director.name)}</span>` : ""}
           ${
             data.writers && data.writers.length
-              ? `<span class="news-dot">·</span><span>Writers ${data.writers
+              ? `<span>Written by ${data.writers
                   .map(w => escapeHtml(w.name))
                   .join(", ")}</span>`
               : ""
@@ -1183,9 +1352,9 @@ async function openInfoModal(movieId) {
         ${data.overview ? `<p class="info-overview">${escapeHtml(data.overview)}</p>` : ""}
 
         <div class="info-cta">
-          <button class="trailer-btn" data-id="${data.id}">▶ Watch Trailer</button>
+          <button class="btn btn--main trailer-btn" type="button" data-id="${data.id}" data-title="${escapeHtml(data.title)}"><i class="fa-solid fa-play" aria-hidden="true"></i> Watch trailer</button>
           <button
-            class="auth-btn info-save-btn"
+            class="btn info-save-btn"
             data-movie='${escapeHtml(
               JSON.stringify({
                 id: data.id,
@@ -1202,15 +1371,21 @@ async function openInfoModal(movieId) {
           </button>
           ${
             data.homepage || data.imdb_id
-              ? `<a class="info-link" href="${
+              ? `<a class="btn" href="${
                   data.imdb_id
                     ? `https://www.imdb.com/title/${data.imdb_id}`
                     : data.homepage
                 }" target="_blank" rel="noopener noreferrer">
-                  <i class="fa-brands fa-imdb"></i> More on IMDb
+                  <i class="fa-brands fa-imdb" aria-hidden="true"></i> More on IMDb
                 </a>`
               : ""
           }
+          <button type="button" class="btn" data-share="/movie/${data.id}" data-share-title="${escapeHtml(data.title)}"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share</button>
+        </div>
+
+        <div class="info-providers">
+          <${sub}>Where to watch</${sub}>
+          ${providersHtml || `<p class="sec-note">Not on a US streaming or rental service yet.</p>`}
         </div>
 
         <!-- Cinemetrics' own community score + a signed-in user's personal
@@ -1220,10 +1395,10 @@ async function openInfoModal(movieId) {
           <p class="info-community-rating">
             ${
               communityRating.average != null
-                ? `<span class="info-community-score">★ ${communityRating.average}</span> <span class="info-community-count">Cinemetrics users (${communityRating.count})</span>`
+                ? `<span class="info-community-score">${communityRating.average}</span> <span class="info-community-count">Cinemetrics users (${communityRating.count})</span>`
                 : communityRating.count > 0
-                ? `<span class="info-community-empty">${communityRating.count} rating${communityRating.count === 1 ? "" : "s"} so far — not enough yet for an average</span>`
-                : `<span class="info-community-empty">No Cinemetrics ratings yet — be the first</span>`
+                ? `<span class="info-community-empty">${communityRating.count} rating${communityRating.count === 1 ? "" : "s"} so far, not enough yet for an average</span>`
+                : `<span class="info-community-empty">No ratings from Cinemetrics visitors yet</span>`
             }
           </p>
           ${
@@ -1237,7 +1412,7 @@ async function openInfoModal(movieId) {
                     n => `
                   <button
                     type="button"
-                    class="info-rate-star auth-btn${myMedia.rating && n <= myMedia.rating ? " info-rate-star--active" : ""}"
+                    class="info-rate-star${myMedia.rating && n <= myMedia.rating ? " info-rate-star--active" : ""}"
                     data-rate="${n}"
                     aria-label="Rate ${n} out of 10"
                   >${n}</button>`
@@ -1246,11 +1421,11 @@ async function openInfoModal(movieId) {
               </div>
               <button
                 type="button"
-                class="auth-btn info-watched-btn${myMedia.watched ? " info-watched-btn--active" : ""}"
+                class="btn btn--small info-watched-btn${myMedia.watched ? " info-watched-btn--active" : ""}"
                 data-watched-toggle
               >
                 <i class="fa-solid fa-eye"></i>
-                <span>${myMedia.watched ? "Watched" : "Mark Watched"}</span>
+                <span>${myMedia.watched ? "Watched" : "Mark watched"}</span>
               </button>
             </div>
           `
@@ -1258,14 +1433,13 @@ async function openInfoModal(movieId) {
           }
         </div>
 
-        ${providersHtml ? `<div class="info-providers"><h3>Where to Watch</h3>${providersHtml}</div>` : ""}
         ${reviewsHtml}
       </div>
     </div>
 
-    ${cast ? `<div class="info-section"><h3>Top Cast</h3><div class="info-cast">${cast}</div></div>` : ""}
-    ${crew ? `<div class="info-section"><h3>Director, Writers &amp; Producers</h3><div class="info-cast">${crew}</div></div>` : ""}
-    ${similar ? `<div class="info-section"><h3>If you liked this</h3><div class="info-similar">${similar}</div></div>` : ""}
+    ${cast ? `<div class="info-section"><${sub}>Cast</${sub}><div class="info-cast">${cast}</div></div>` : ""}
+    ${crew ? `<div class="info-section"><${sub}>Director, writers and producers</${sub}><div class="info-cast">${crew}</div></div>` : ""}
+    ${similar ? `<div class="info-section"><${sub}>If you liked this</${sub}><div class="info-similar">${similar}</div></div>` : ""}
 
     <div class="info-section info-comments" data-movie-id="${data.id}">
       ${CommentsComponent({ comments: modalComments, currentUser: modalCurrentUser })}
@@ -1337,12 +1511,14 @@ async function openInfoModal(movieId) {
       watchedBtn.addEventListener("click", async () => {
         const nextWatched = !watchedBtn.classList.contains("info-watched-btn--active");
         watchedBtn.classList.toggle("info-watched-btn--active", nextWatched);
-        watchedBtn.querySelector("span").textContent = nextWatched ? "Watched" : "Mark Watched";
+        watchedBtn.querySelector("span").textContent = nextWatched ? "Watched" : "Mark watched";
         const saved = await saveUserMedia(data.id, { watched: nextWatched });
         if (saved) showToast(nextWatched ? "Marked as watched" : "Removed from watched", "info");
       });
     }
   }
+
+  return data;
 }
 
 // Comments embedded in the info modal — separate from attachCommentHandlers
@@ -1428,8 +1604,18 @@ let openGameKey = null;
 // Opens the same #infoModal shell with game content instead of movie content.
 // Headlines come from state.Games.news, which /games has already loaded. Home
 // hasn't, so the first game opened there fetches it.
-async function openGameModal(key) {
+function openGameModal(key) {
   ensureChrome();
+  openOverlay({ kind: "game", key });
+}
+
+registerOverlay("game", {
+  element: infoSheet.element,
+  hide: infoSheet.hide,
+  show: view => showGameDetails(view.key)
+});
+
+async function showGameDetails(key) {
   const modal = document.querySelector("#infoModal");
   const body = modal?.querySelector(".info-modal-body");
   if (!modal || !body) return;
@@ -1439,8 +1625,6 @@ async function openGameModal(key) {
   if (needsNews) games.newsLoading = true;
   openGameKey = key;
   body.innerHTML = gameModalContent(key, games);
-  modal.classList.remove("hidden");
-  document.body.classList.add("no-scroll");
   if (!needsNews) return;
 
   try {
@@ -1454,33 +1638,62 @@ async function openGameModal(key) {
   if (openGameKey) body.innerHTML = gameModalContent(openGameKey, games);
 }
 
-function closeInfoModal() {
-  openGameKey = null;
-  const modal = document.querySelector("#infoModal");
-  if (!modal) return;
-  modal.classList.add("hidden");
-  document.body.classList.remove("no-scroll");
+function openShowModal(id) {
+  ensureChrome();
+  openOverlay({ kind: "show", id: Number(id) });
+}
+
+// Phones get the share sheet. Everywhere else the link is copied.
+async function shareLink(path, title) {
+  const url = new URL(path, window.location.origin).href;
+  if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+    navigator.share({ title: `${title} on Cinemetrics`, url }).catch(() => {});
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    showToast("Link copied", "success");
+  } catch {
+    showToast(url, "info", 8000);
+  }
+}
+
+// A movie or show opened from a link, on a page of its own.
+async function renderDetailPage(kind, id) {
+  state.Detail.header = kind === "show" ? "Show" : "Movie";
+  await render(state.Detail);
+  const body = document.querySelector("#detailPage");
+  const found = await (kind === "show" ? showTvDetails : showMovieDetails)(body, id, { page: true });
+  if (!body.isConnected) return;
+  if (!found) {
+    setRobotsMeta(true);
+    return;
+  }
+  const year = (found.release_date || found.first_air_date || "").slice(0, 4);
+  document.title = `${found.title || found.name}${year ? ` (${year})` : ""} | Cinemetrics`;
 }
 
 function attachInfoButtonHandler() {
   if (document.__infoBound) return;
   document.__infoBound = true;
   document.addEventListener("click", e => {
-    // .theater-info (views/theaters.js) renders the same data-id="<movieId>"
-    // shape as .info-btn everywhere else, but was never wired to anything —
-    // clicking it did nothing. Added here rather than giving it the
-    // .info-btn class, since that carries !important sizing/background
-    // rules that would have overridden its own distinct circular style.
-    const btn = e.target.closest(".info-btn, .theater-info");
-    if (btn) {
+    const btn = e.target.closest(".info-btn");
+    const show = e.target.closest("[data-show-id]");
+    if (btn || show) {
+      // Posters are links, so a new tab still works the usual ways.
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
       e.preventDefault();
-      e.stopPropagation();
-      const id = btn.dataset.id;
-      if (id) openInfoModal(id);
+      if (btn) openInfoModal(btn.dataset.id);
+      else openShowModal(show.dataset.showId);
+      return;
+    }
+    const share = e.target.closest("[data-share]");
+    if (share) {
+      shareLink(share.dataset.share, share.dataset.shareTitle);
       return;
     }
     const posterHit = e.target.closest("[data-info-id]");
-    if (posterHit && !e.target.closest(".card-bookmark, .trailer-btn, .info-btn, .theater-info, .comment-btn")) {
+    if (posterHit && !e.target.closest(".card-bookmark, .trailer-btn, .info-btn, .comment-btn")) {
       e.preventDefault();
       e.stopPropagation();
       const id = posterHit.dataset.infoId;
@@ -1490,7 +1703,7 @@ function attachInfoButtonHandler() {
   document.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " ") return;
     const el = e.target.closest("[data-info-id]");
-    if (!el) return;
+    if (!el || el.tagName === "BUTTON") return;
     e.preventDefault();
     const id = el.dataset.infoId;
     if (id) openInfoModal(id);
@@ -1525,12 +1738,13 @@ function attachSearchHandlers() {
 
   const closeDropdown = () => {
     dropdown.classList.remove("open");
+    input.setAttribute("aria-expanded", "false");
     searchActiveIndex = -1;
   };
 
   const renderResults = items => {
     if (!items.length) {
-      dropdown.innerHTML = `<div class="search-empty">No matches.</div>`;
+      dropdown.innerHTML = `<div class="search-empty">No movies match that. Check the spelling.</div>`;
       return;
     }
     dropdown.innerHTML = items
@@ -1540,13 +1754,13 @@ function attachSearchHandlers() {
           ${
             m.poster_path
               ? `<img src="https://image.tmdb.org/t/p/w92${m.poster_path}" alt="" loading="lazy" />`
-              : `<div class="search-thumb-placeholder">🎬</div>`
+              : `<span class="search-thumb is-missing"></span>`
           }
           <span class="search-item-body">
             <span class="search-item-title">${(m.title || "").replace(/</g, "&lt;")}</span>
             <span class="search-item-meta">${(m.release_date || "").slice(0, 4)} ${
           typeof m.vote_average === "number" && m.vote_average > 0
-            ? `· ★ ${m.vote_average.toFixed(1)}`
+            ? `<b class="num">${m.vote_average.toFixed(1)}</b>`
             : ""
         }</span>
           </span>
@@ -1564,8 +1778,9 @@ function attachSearchHandlers() {
       searchResults = [];
       return;
     }
-    dropdown.innerHTML = `<div class="search-loading">Searching…</div>`;
+    dropdown.innerHTML = `<div class="search-empty">Searching…</div>`;
     dropdown.classList.add("open");
+    input.setAttribute("aria-expanded", "true");
     searchDebounceId = setTimeout(async () => {
       const results = await searchMovies(q);
       searchResults = results;
@@ -1665,28 +1880,31 @@ async function attachTvAvailability(items) {
   });
 }
 
-async function loadMoviesResults() {
-  if (state.Movies.sort === "trending") {
-    state.Movies.results = state.Home.trending || [];
-    state.Movies.total_results = state.Movies.results.length;
-    await Promise.all([
-      attachCommentCounts(state.Movies.results),
-      attachAvailability(state.Movies.results)
-    ]);
-    return;
+async function loadMoviesResults(page = 1) {
+  const m = state.Movies;
+  const filtered = Boolean(m.selectedGenres.length || m.year || m.minRating);
+  let found;
+  if (m.sort === "trending" && !filtered) {
+    found = { results: state.Home.trending || [], total_pages: 1 };
+  } else {
+    // The trending list can't be filtered, so filters search every movie,
+    // most popular first.
+    found = await discoverMovies({
+      genres: m.selectedGenres,
+      year: m.year,
+      minRating: m.minRating,
+      sort: m.sort === "trending" ? "popularity.desc" : m.sort,
+      page
+    });
   }
-  const data = await discoverMovies({
-    genres: state.Movies.selectedGenres,
-    year: state.Movies.year,
-    minRating: state.Movies.minRating,
-    sort: state.Movies.sort
-  });
-  state.Movies.results = data.results || [];
-  state.Movies.total_results = data.total_results || 0;
-  await Promise.all([
-    attachCommentCounts(state.Movies.results),
-    attachAvailability(state.Movies.results)
-  ]);
+  const results = found.results || [];
+  await Promise.all([attachCommentCounts(results), attachAvailability(results)]);
+  // The same movie can turn up on two pages when rankings shift in between.
+  const have = new Set(page > 1 ? m.results.map(r => r.id) : []);
+  m.results = page > 1 ? [...m.results, ...results.filter(r => !have.has(r.id))] : results;
+  m.total_results = found.total_results || m.results.length;
+  m.page = page;
+  m.total_pages = found.total_pages || 1;
 }
 
 async function refreshMovies() {
@@ -1717,11 +1935,12 @@ function attachMoviesFilterHandlers() {
       if (set.has(id)) set.delete(id);
       else set.add(id);
       state.Movies.selectedGenres = Array.from(set);
-      chip.classList.toggle("discover-chip--active");
+      chip.setAttribute("aria-pressed", String(chip.classList.toggle("is-on")));
       debounceMovies();
       return;
     }
     if (e.target.id === "moviesReset") {
+      clearTimeout(moviesDebounceId);
       state.Movies.selectedGenres = [];
       state.Movies.year = "";
       state.Movies.minRating = 0;
@@ -1733,6 +1952,18 @@ function attachMoviesFilterHandlers() {
       // list, so without this the grid never actually resets.
       render(state.Home).then(refreshMovies);
     }
+  });
+
+  document.querySelector("#moviesMore")?.addEventListener("click", async e => {
+    const btn = e.currentTarget;
+    const shown = state.Movies.results.length;
+    btn.disabled = true;
+    btn.textContent = "Loading…";
+    await loadMoviesResults(state.Movies.page + 1);
+    btn.disabled = false;
+    renderMoviesResults(state.Movies);
+    syncBookmarkButtons();
+    document.querySelectorAll("#moviesResults .tile__open")[shown]?.focus({ preventScroll: true });
   });
 
   const year = filters.querySelector("#moviesYear");
@@ -1775,7 +2006,10 @@ function attachTvHandlers() {
     state.Tv.provider = provider;
     chips
       .querySelectorAll(".tv-chip")
-      .forEach(c => c.classList.toggle("tv-chip--active", c === chip));
+      .forEach(c => {
+        c.classList.toggle("is-on", c === chip);
+        c.setAttribute("aria-pressed", String(c === chip));
+      });
 
     if (provider === "all") {
       state.Tv.loading = false;
@@ -1796,20 +2030,25 @@ function attachTvHandlers() {
 // -------- In Theaters (ZIP lookup) --------
 const ZIP_STORAGE_KEY = "cinemetrics:zip";
 
+function paintTheaters() {
+  renderTheaterResults(state.Theaters);
+  syncBookmarkButtons();
+}
+
 async function loadTheaters(zip) {
   state.Theaters.zip = zip;
   state.Theaters.loading = true;
   state.Theaters.error = "";
-  renderTheaterResults(state.Theaters);
+  paintTheaters();
 
   const data = await fetchInTheaters(zip);
   state.Theaters.loading = false;
   if (data.error) {
-    state.Theaters.error = data.error;
+    state.Theaters.error = `${data.error}.`;
     state.Theaters.results = [];
     state.Theaters.theaters = [];
     state.Theaters.location = null;
-    renderTheaterResults(state.Theaters);
+    paintTheaters();
     return;
   }
 
@@ -1824,15 +2063,13 @@ async function loadTheaters(zip) {
   }
   // Movies first…
   state.Theaters.theaters = [];
-  state.Theaters.venuesLoading = true;
-  renderTheaterResults(state.Theaters);
+  paintTheaters();
 
   // …then the theater rail fills in when OpenStreetMap answers.
   const near = await fetchTheatersNear(zip);
-  state.Theaters.venuesLoading = false;
   state.Theaters.theaters = near.theaters || [];
   state.Theaters.radius = near.radius || state.Theaters.radius;
-  renderTheaterResults(state.Theaters);
+  paintTheaters();
 }
 
 function attachTheaterHandlers() {
@@ -1844,13 +2081,23 @@ function attachTheaterHandlers() {
     e.preventDefault();
     const zip = (form.querySelector("#theaterZip")?.value || "").trim();
     if (!/^\d{5}$/.test(zip)) {
-      state.Theaters.error = "Enter a 5-digit US ZIP code";
+      state.Theaters.error = "Enter a 5-digit US ZIP code.";
       state.Theaters.results = [];
       state.Theaters.location = null;
-      renderTheaterResults(state.Theaters);
+      paintTheaters();
       return;
     }
     loadTheaters(zip);
+  });
+
+  if (document.__theaterSortBound) return;
+  document.__theaterSortBound = true;
+  document.addEventListener("click", e => {
+    const chip = e.target.closest("[data-theater-sort]");
+    if (!chip) return;
+    state.Theaters.sort = chip.dataset.theaterSort;
+    paintTheaters();
+    document.querySelector(`[data-theater-sort="${state.Theaters.sort}"]`)?.focus();
   });
 }
 
@@ -1879,7 +2126,11 @@ function attachGamesHandlers() {
     state.Games.platform = chip.dataset.gamePlatform;
     document
       .querySelectorAll(".game-chip")
-      .forEach(c => c.classList.toggle("game-chip--active", c.dataset.gamePlatform === state.Games.platform));
+      .forEach(c => {
+        const on = c.dataset.gamePlatform === state.Games.platform;
+        c.classList.toggle("is-on", on);
+        c.setAttribute("aria-pressed", String(on));
+      });
       renderGamesResults(state.Games);
       document.querySelector("#gamesGrid")?.scrollIntoView({ behavior: "smooth", block: "start" });
     });
@@ -1920,9 +2171,8 @@ function attachGameModalHandler() {
   });
   document.addEventListener("keydown", e => {
     if (e.key !== "Enter" && e.key !== " ") return;
-    if (e.target.closest(".game-adapt, a, .card-bookmark")) return;
     const card = e.target.closest("[data-game-key]");
-    if (!card) return;
+    if (!card || card.tagName === "BUTTON") return;
     e.preventDefault();
     openGameModal(card.dataset.gameKey);
   });
@@ -1966,7 +2216,7 @@ function ensurePersonModal() {
   modal.innerHTML = `
     <div class="info-modal-backdrop"></div>
     <div class="info-modal-sheet person-modal-sheet">
-      <button class="info-modal-close" type="button" aria-label="Close">&times;</button>
+      <button class="info-modal-close" type="button" aria-label="Close" data-overlay-close>&times;</button>
       <div class="info-modal-body person-modal-body">
         <div class="info-modal-loading">Loading…</div>
       </div>
@@ -1974,28 +2224,23 @@ function ensurePersonModal() {
   `;
   document.body.appendChild(modal);
 
-  const close = () => {
-    modal.classList.add("hidden");
-    // Only pop body scroll-lock if no other modal is open.
-    const infoOpen = !document
-      .querySelector("#infoModal")
-      ?.classList.contains("hidden");
-    if (!infoOpen) document.body.classList.remove("no-scroll");
-  };
-  modal.querySelector(".info-modal-backdrop").addEventListener("click", close);
-  modal.querySelector(".info-modal-close").addEventListener("click", close);
-  document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !modal.classList.contains("hidden")) close();
-  });
+  modal.querySelector(".info-modal-backdrop").addEventListener("click", closeOverlay);
 }
 
-async function openPersonModal(personId) {
+function openPersonModal(personId) {
   ensurePersonModal();
+  openOverlay({ kind: "person", id: personId });
+}
+
+registerOverlay("person", {
+  element: () => document.querySelector("#personModal"),
+  show: view => showPersonDetails(view.id)
+});
+
+async function showPersonDetails(personId) {
   const modal = document.querySelector("#personModal");
   const body = modal.querySelector(".person-modal-body");
   body.innerHTML = `<div class="info-modal-loading">Loading…</div>`;
-  modal.classList.remove("hidden");
-  document.body.classList.add("no-scroll");
 
   const data = await fetchPersonDetails(personId);
   if (!data) {
@@ -2022,7 +2267,9 @@ async function openPersonModal(personId) {
   const fmtDate = iso => {
     if (!iso) return "";
     try {
-      return new Date(iso).toLocaleDateString(undefined, {
+      // A plain date is that day everywhere. Without a time, browsers read it
+      // as London midnight, which is the day before in the US.
+      return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
         month: "short",
         day: "numeric",
         year: "numeric"
@@ -2046,7 +2293,7 @@ async function openPersonModal(personId) {
             <span class="person-credit-title">${escapeHtml(c.title)}</span>
             ${c.character ? `<span class="person-credit-character">as ${escapeHtml(c.character)}</span>` : ""}
             <span class="person-credit-meta">
-              ${year ? year : ""}${rating ? ` · ★ ${rating}` : ""}
+              ${year ? year : ""}${rating ? ` <b class="num">${rating}</b>` : ""}
             </span>
           </div>
         </div>
@@ -2059,15 +2306,15 @@ async function openPersonModal(personId) {
       ${
         data.profile_path
           ? `<img class="person-photo" src="https://image.tmdb.org/t/p/w342${data.profile_path}" alt="${escapeHtml(data.name)}" />`
-          : `<div class="person-photo person-photo--placeholder" aria-hidden="true">👤</div>`
+          : `<div class="person-photo" aria-hidden="true"></div>`
       }
       <div class="person-meta-block">
-        <span class="news-kicker">${escapeHtml(data.known_for_department || "Artist")}</span>
         <h2 class="person-name">${escapeHtml(data.name)}</h2>
+        <p class="sec-note">${escapeHtml(data.known_for_department || "Artist")}</p>
         <dl class="person-meta">
           ${
             data.birthday
-              ? `<div><dt>Born</dt><dd>${escapeHtml(fmtDate(data.birthday))}${age ? ` · ${escapeHtml(age)}` : ""}</dd></div>`
+              ? `<div><dt>Born</dt><dd>${escapeHtml(fmtDate(data.birthday))}${age ? ` (${escapeHtml(age)})` : ""}</dd></div>`
               : ""
           }
           ${data.deathday ? `<div><dt>Died</dt><dd>${escapeHtml(fmtDate(data.deathday))}</dd></div>` : ""}
@@ -2075,7 +2322,7 @@ async function openPersonModal(personId) {
         </dl>
         ${
           data.imdb_id
-            ? `<a class="info-link" href="https://www.imdb.com/name/${escapeHtml(data.imdb_id)}" target="_blank" rel="noopener noreferrer">
+            ? `<a class="btn btn--small" href="https://www.imdb.com/name/${escapeHtml(data.imdb_id)}" target="_blank" rel="noopener noreferrer">
                 <i class="fa-brands fa-imdb"></i> IMDb profile
               </a>`
             : ""
@@ -2121,17 +2368,28 @@ function attachPersonClickHandler() {
   if (document.__personBound) return;
   document.__personBound = true;
   document.addEventListener("click", e => {
-    const card = e.target.closest(".info-cast-card");
-    if (!card) return;
-    const id = card.dataset.personId;
-    if (!id) return;
-    openPersonModal(id);
+    const card = e.target.closest("[data-person-id]");
+    if (card) openPersonModal(card.dataset.personId);
   });
+}
+
+// Dates for the "Coming up" list on Home and Theaters.
+async function loadReleases() {
+  if (state.Releases.movies2027.length || state.Releases.popular.length) return;
+  try {
+    const curated = await fetchUpcomingCurated();
+    state.Releases.movies2026 = curated["2026"] || [];
+    state.Releases.movies2027 = curated["2027"] || [];
+    state.Releases.popular = curated.popular || [];
+  } catch {
+    /* the list still shows game dates */
+  }
 }
 
 // where my router hooks happen
 router.hooks({
   before: async (done, match) => {
+    dismissOverlays();
     const path = match?.url || "/";
     // Only the first segment names the view — a param route like
     // "/comments/969681" has to resolve to "comments", not get camelCased
@@ -2152,7 +2410,8 @@ router.hooks({
         // merged so visitors don't have to leave Home to filter/browse.
         const [home, topRated] = await Promise.all([
           fetchHomeData(),
-          fetchTopRated()
+          fetchTopRated(),
+          loadReleases()
         ]);
         state.Home.trending = home.trending;
         state.Home.nowPlaying = home.nowPlaying;
@@ -2216,6 +2475,7 @@ router.hooks({
         state.Comments.comments = comments;
         state.Comments.movieTitle = details?.title || null;
         state.Comments.moviePoster = details?.poster_path || null;
+        state.Comments.movieBackdrop = details?.backdrop_path || null;
         state.Comments.currentUser = getCurrentUser();
         // A syntactically valid movieId that TMDB doesn't recognize — a real
         // 404, just one Netlify's rewrite can't express as an HTTP status.
@@ -2232,7 +2492,7 @@ router.hooks({
         const requestedAudience = new URLSearchParams(window.location.search).get("audience");
         state.HotTakes.audience = requestedAudience === "character" ? "character" : "human";
         state.HotTakes.loading = true;
-        state.HotTakes.threads = await fetchTopThreads(state.HotTakes.audience);
+        await loadThreads();
         state.HotTakes.loading = false;
         break;
       }
@@ -2287,45 +2547,31 @@ router.hooks({
       }
 
       case "theaters": {
-        // Prefer the visitor's saved ZIP, else fall back to the default so the
-        // page is never empty on arrival.
+        // Use the ZIP this visitor typed before. Without one, show what's in
+        // theaters nationwide; no location is looked up until they enter it.
         try {
-          state.Theaters.zip = localStorage.getItem(ZIP_STORAGE_KEY) || DEFAULT_ZIP;
+          state.Theaters.zip = localStorage.getItem(ZIP_STORAGE_KEY) || "";
         } catch {
-          state.Theaters.zip = DEFAULT_ZIP;
+          state.Theaters.zip = "";
         }
         if (!state.Theaters.results.length) {
-          const data = await fetchInTheaters(state.Theaters.zip);
-          if (data.error) {
-            state.Theaters.error = data.error;
-          } else {
+          if (state.Theaters.zip) {
+            const data = await fetchInTheaters(state.Theaters.zip);
+            state.Theaters.error = data.error ? `${data.error}.` : "";
             state.Theaters.location = data.location;
             state.Theaters.results = data.results || [];
-            state.Theaters.radius = data.radius || 25;
-            await attachCommentCounts(state.Theaters.results);
-            // Fetched after paint so a cold Overpass call can't stall the route.
-            state.Theaters.venuesLoading = true;
+            // Fetched after paint so a slow lookup can't stall the page.
             fetchTheatersNear(state.Theaters.zip).then(near => {
-              state.Theaters.venuesLoading = false;
               state.Theaters.theaters = near.theaters || [];
-              renderTheaterResults(state.Theaters);
+              paintTheaters();
             });
+          } else {
+            state.Theaters.results = (await fetchNowPlaying()).filter(m => m.poster_path);
           }
+          await attachCommentCounts(state.Theaters.results);
         }
 
-        // Upcoming folded into Theaters as a curated-releases section below
-        // the ZIP/theater UI (state.Theaters.releases === state.Releases,
-        // same object — see store/index.js).
-        try {
-          const curated = await fetchUpcomingCurated();
-          state.Releases.movies2026 = curated["2026"] || [];
-          state.Releases.movies2027 = curated["2027"] || [];
-          state.Releases.popular = curated.popular || [];
-        } catch {
-          state.Releases.movies2026 = [];
-          state.Releases.movies2027 = [];
-          state.Releases.popular = [];
-        }
+        await loadReleases();
         break;
       }
 
@@ -2345,7 +2591,11 @@ router
     "/login": () => render(state.Login),
     "/signup": () => render(state.Signup),
     "/profile": () => render(state.Profile),
-    "/my-list": () => render(state.MyList),
+    // About used to be a tab here.
+    "/my-list": () =>
+      new URLSearchParams(window.location.search).get("tab") === "about" ? router.navigate("/about") : render(state.MyList),
+    "/movie/:id": ({ data }) => renderDetailPage("movie", data.id),
+    "/show/:id": ({ data }) => renderDetailPage("show", data.id),
     "/games": () => render(state.Games),
     "/theaters": () => render(state.Theaters),
     "/tv": () => render(state.Tv),
@@ -2370,7 +2620,10 @@ router
     "/movies": () => router.navigate("/"),
     // Upcoming folded into Theaters as a curated-releases section — bounce
     // old links there instead of 404ing.
-    "/releases": () => router.navigate("/theaters"),
+    "/releases": () => {
+      jumpToDates = true;
+      router.navigate("/theaters");
+    },
     // Movie News folded into Home as its own section — bounce old links
     // there instead of 404ing.
     "/news": () => router.navigate("/")

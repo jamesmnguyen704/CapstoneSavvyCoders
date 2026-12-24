@@ -1,21 +1,22 @@
 // File: components/footer.js
-// Purpose: Site footer markup and small site credits.
-// Notes: Kept minimal so changes to footer text are easy.
+// Purpose: Site footer: pages, the two pages that aren't in the menu, credits.
 import html from "html-literal";
+import { navItemsData } from "./navItems.js";
 
 export default () => html`
   <footer class="site-footer">
-    <div class="site-footer-inner">
-      <p class="site-footer-copy">
-        &copy; ${new Date().getFullYear()} Cinemetrics. All rights reserved.
-      </p>
-      <nav class="site-footer-nav" aria-label="Footer">
-        <a href="/about" data-navigo>About</a>
+    <div class="site-footer__in">
+      <nav class="site-footer__nav" aria-label="Footer">
+        <a href="/" data-navigo>Movies</a>
+        ${navItemsData.map(i => `<a href="${i.url}" data-navigo>${i.text}</a>`).join("")}
+        <a href="/big-screen" data-navigo>Big Screen for TV</a>
       </nav>
-      <p class="site-footer-attribution">
+      <p>
         This product uses the TMDB API but is not endorsed or certified by
         <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>.
+        Streaming availability from JustWatch.
       </p>
+      <p>&copy; ${new Date().getFullYear()} Cinemetrics, built by James Nguyen.</p>
     </div>
   </footer>
 `;

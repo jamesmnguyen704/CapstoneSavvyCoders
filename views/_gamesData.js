@@ -22,6 +22,7 @@ export const RIGS = [
     id: "ps5",
     name: "PlayStation 5",
     logo: "logo-ps5.png",
+    darkLogo: true,
     accent: "#0070d1",
     platforms: ["psn"],
     services: ["PlayStation Network"]
@@ -203,7 +204,7 @@ export const GAMES = [
     ],
     "featured": true,
     "recalled": false,
-    "cover": "mario-kart-world.png"
+    "cover": "mario-kart-world.jpg"
   },
   {
     "title": "Resident Evil Requiem",
@@ -413,7 +414,7 @@ export const GAMES = [
     ],
     "featured": true,
     "recalled": false,
-    "cover": "cod-black-ops-6.png"
+    "cover": "cod-black-ops-6.jpg"
   },
   {
     "title": "Marvel's Spider-Man 2",

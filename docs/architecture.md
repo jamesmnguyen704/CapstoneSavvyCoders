@@ -1,6 +1,6 @@
 # Architecture — Cinemetrics
 
-Current system shape, as of 2026-10-27. This describes what's actually built
+Current system shape, as of 2026-12-24 (front end) and 2026-10-27 (server). This describes what's actually built
 and verified, not the target design — see `docs/project-status.md` for
 status and `docs/decisions.md` for why specific choices were made.
 
@@ -15,6 +15,33 @@ status and `docs/decisions.md` for why specific choices were made.
 - **No `.env` in this repo.** Pass `DOTENV_PATH` pointing at the real one, or
   every route silently returns empty data. See the memory/CLAUDE.md note on
   this — it's not discoverable from the repo alone.
+
+## Front end: one look, shared pieces
+
+Every page is built from the same few functions, so pages can't drift apart:
+
+| File | Gives you |
+|---|---|
+| `views/_ui.js` | `pageHead` (still or poster wall, title, one line, controls), `sectionHead`, `ratingBadge`, `esc` |
+| `views/_cards.js` | `movieCard`: the one poster tile |
+| `views/_wire.js` | `wire`: the one news layout, with the spoiler shield and topic chips |
+| `views/_comingUp.js` | The dated list of movies and games |
+| `style.css` | Tokens and everything on a page |
+| `panels.css` | Pop-ups, comments, toasts, the Marvel tracker |
+
+**Colour rule:** white is for reading, red is for pressing, gold is for numbers.
+Titles are Bebas Neue, everything else Barlow. Sizes and corners come from the
+tokens at the top of `style.css`. Big Screen keeps its own scoped styles.
+
+**Pop-ups (`services/overlays.js`).** Movie, show, game, person and video all open
+through `openOverlay`. It adds a step to the browser history, so Back closes the
+pop-up, and movies and shows get a real address (`/movie/:id`, `/show/:id`) that
+opens as a page when shared. It must be imported before the router is created:
+its `popstate` listener has to run first.
+
+**Not-found pages.** The build copies `index.html` to `404.html`. Netlify serves
+it with a real 404 status for anything `_redirects` doesn't list. A new route
+needs a line in both `index.js` and `_redirects`.
 
 ## Server entry point
 
@@ -96,7 +123,7 @@ No test framework dependency — uses Node's built-in test runner
 
 ```
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
-node --test views/*.test.js   # no database or .env needed
+node --test views/*.test.js services/*.test.js   # no database or .env needed
 ```
 
 **`--test-concurrency=1` is required, not optional.** Node's test runner

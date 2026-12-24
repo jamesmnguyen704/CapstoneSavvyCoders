@@ -1,145 +1,102 @@
 // File: views/theaters.js
-// Purpose: "In Theaters" — enter a ZIP, see what's playing now, and jump
-//          straight into Fandango / AMC / Regal / Cinemark with the movie and
-//          location already filled in.
-// Notes: There is no free showtimes API, so we deep-link out rather than
-//        pretend to know exact times. On mobile these are universal links, so
-//        they open the chain's native app when it's installed.
+// Purpose: In Theaters: what's playing, showtimes by ZIP, and what's coming up.
+// Notes:   Nothing is looked up by location until the visitor types a ZIP.
 import html from "html-literal";
-import { skeletonCards, escapeAttr } from "./_cards";
-import { upcomingSection } from "./releases";
+import { movieCard, skeletonCards } from "./_cards";
+import { comingUpSection } from "./_comingUp";
+import { esc, pageHead, pickArt } from "./_ui";
 
-function ticketRow(tickets = []) {
-  if (!tickets.length) return "";
-  return `
-    <details class="theater-tickets-wrap">
-      <summary class="theater-tickets-toggle">Get tickets</summary>
-      <div class="theater-tickets">
-        ${tickets
-          .map(
-            t => `
-          <a
-            class="theater-ticket theater-ticket--${escapeAttr(t.name.toLowerCase())}"
-            href="${escapeAttr(t.url)}"
-            target="_blank"
-            rel="noopener noreferrer"
-          >${escapeAttr(t.name)}</a>`
-          )
-          .join("")}
-      </div>
-    </details>
-  `;
+const SORTS = [
+  { key: "popular", label: "Most popular" },
+  { key: "rated", label: "Highest rated" },
+  { key: "newest", label: "Newest" }
+];
+
+export function sortFilms(films, sort) {
+  const list = [...(films || [])];
+  if (sort === "rated") return list.sort((a, b) => (b.vote_average || 0) - (a.vote_average || 0));
+  if (sort === "newest") return list.sort((a, b) => String(b.release_date || "").localeCompare(String(a.release_date || "")));
+  return list;
 }
 
-function theaterCard(movie) {
-  const poster = movie.poster_path
-    ? `https://image.tmdb.org/t/p/w300${movie.poster_path}`
-    : null;
-  const rating =
-    typeof movie.vote_average === "number" && movie.vote_average > 0
-      ? movie.vote_average.toFixed(1)
-      : null;
-
+function tickets(movie) {
+  const list = movie.tickets || [];
+  if (!list.length) return "";
   return `
-    <article class="theater-card">
-      <div class="theater-poster-wrap">
-        ${
-          poster
-            ? `<img class="theater-poster" src="${poster}" alt="${escapeAttr(movie.title)}" loading="lazy" />`
-            : `<div class="theater-poster theater-poster--placeholder" aria-hidden="true">🎬</div>`
-        }
-        ${rating ? `<span class="theater-rating">★ ${rating}</span>` : ""}
-        <button class="theater-info" type="button" data-id="${movie.id}" aria-label="More info on ${escapeAttr(movie.title)}">
-          <i class="fa-solid fa-circle-info"></i>
-        </button>
-        <button class="theater-trailer trailer-btn" type="button" data-id="${movie.id}" aria-label="Watch trailer for ${escapeAttr(movie.title)}">
-          <i class="fa-solid fa-play"></i>
-        </button>
+    <details class="tickets">
+      <summary>Get tickets</summary>
+      <div class="tickets__list">
+        ${list.map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener noreferrer">${esc(t.name)}</a>`).join("")}
       </div>
-      <h3 class="theater-title">${escapeAttr(movie.title)}</h3>
-      ${ticketRow(movie.tickets)}
-    </article>
-  `;
-}
-
-// Re-renders only the results block so typing/submitting doesn't rebuild the
-// header and steal focus from the ZIP field.
-export function renderTheaterResults(state) {
-  const region = document.querySelector("#theaterResults");
-  const status = document.querySelector("#theaterStatus");
-  if (!region) return;
-
-  if (status) status.innerHTML = statusLine(state);
-
-  if (state.loading) {
-    region.innerHTML = `<div class="theater-grid">${skeletonCards(9)}</div>`;
-    return;
-  }
-  if (state.error) {
-    region.innerHTML = `<p class="theater-empty">${escapeAttr(state.error)}</p>`;
-    return;
-  }
-  if (!state.results.length) {
-    region.innerHTML = `<p class="theater-empty">Enter your ZIP code to see what's playing near you.</p>`;
-    return;
-  }
-  region.innerHTML = `<div class="theater-grid">${state.results.map(theaterCard).join("")}</div>`;
+    </details>`;
 }
 
 function statusLine(state) {
-  if (state.loading) return `Finding theaters…`;
+  if (state.loading) return "Finding theaters…";
   if (state.error) return "";
   if (state.location) {
     const { city, state: st, zip } = state.location;
-    return `Showing <b>${state.results.length}</b> films in theaters near <b>${escapeAttr(
-      [city, st].filter(Boolean).join(", ")
-    )} ${escapeAttr(zip)}</b>`;
+    return `<b class="num">${state.results.length}</b> films near ${esc([city, st].filter(Boolean).join(", "))} ${esc(zip)}`;
   }
-  return "";
+  return state.results.length ? `<b class="num">${state.results.length}</b> films in theaters. Add your ZIP for tickets near you.` : "";
+}
+
+function resultsMarkup(state) {
+  if (state.loading) return `<div class="tiles">${skeletonCards(12)}</div>`;
+  if (state.error) return `<p class="empty">${esc(state.error)}</p>`;
+  if (!state.results.length) return `<p class="empty">Couldn't load what's playing. Enter your ZIP code above to try again.</p>`;
+  const sort = state.sort || "popular";
+  return `
+    <h2 class="sr-only">Now playing</h2>
+    <div class="chips" role="group" aria-label="Sort films">
+      ${SORTS.map(s => `<button type="button" class="chip${s.key === sort ? " is-on" : ""}" aria-pressed="${s.key === sort}" data-theater-sort="${s.key}">${s.label}</button>`).join("")}
+    </div>
+    <div class="tiles">${sortFilms(state.results, sort).map(m => movieCard(m, { extra: tickets(m) })).join("")}</div>
+    ${nearby(state.theaters)}`;
+}
+
+// From OpenStreetMap, which is often too busy to answer. No list, no section.
+function nearby(theaters) {
+  const list = (theaters || []).slice(0, 6);
+  if (!list.length) return "";
+  return `
+    <h2 class="sec-title nearby__title">Theaters near you</h2>
+    <ul class="nearby">
+      ${list
+        .map(
+          t => `
+        <li><a href="${esc(t.maps)}" target="_blank" rel="noopener noreferrer">
+          <b class="num">${t.distance}</b> mi
+          <span><span class="tile__title">${esc(t.name)}</span>${t.address ? `<span class="tile__meta">${esc(t.address)}</span>` : ""}</span>
+        </a></li>`
+        )
+        .join("")}
+    </ul>`;
+}
+
+export function renderTheaterResults(state) {
+  const region = document.querySelector("#theaterResults");
+  const status = document.querySelector("#theaterStatus");
+  if (status) status.innerHTML = statusLine(state);
+  if (region) region.innerHTML = resultsMarkup(state);
 }
 
 export default state => html`
-  <section class="theaters-page">
-    <header class="theaters-header">
-      <span class="theaters-kicker">Now Playing</span>
-      <h1>In Theaters</h1>
-      <p class="theaters-subtitle">
-        Enter your ZIP code to see what's on near you, then jump straight to
-        Fandango, AMC, Regal or Cinemark with the movie and location already
-        filled in.
-      </p>
-
-      <form class="theater-zip-form" id="theaterZipForm" novalidate>
-        <label class="sr-only" for="theaterZip">ZIP code</label>
-        <input
-          id="theaterZip"
-          class="theater-zip-input"
-          type="text"
-          inputmode="numeric"
-          pattern="[0-9]{5}"
-          maxlength="5"
-          placeholder="ZIP code"
-          value="${escapeAttr(state.zip || "")}"
-          autocomplete="postal-code"
-        />
-        <button class="theater-zip-btn" type="submit">Find theaters</button>
-      </form>
-
-      <p class="theater-status" id="theaterStatus">${statusLine(state)}</p>
-    </header>
-
-    <div id="theaterResults">
-      ${
-        state.loading
-          ? `<div class="theater-grid">${skeletonCards(9)}</div>`
-          : state.error
-            ? `<p class="theater-empty">${escapeAttr(state.error)}</p>`
-            : state.results.length
-              ? `<div class="theater-grid">${state.results.map(theaterCard).join("")}</div>`
-              : `<p class="theater-empty">Enter your ZIP code to see what's playing near you.</p>`
-      }
-    </div>
-  </section>
-
-  ${upcomingSection(state.releases || {})}
+  <main class="page">
+    ${pageHead({
+      title: "In Theaters",
+      note: "Enter your ZIP code to jump to Fandango, AMC, Regal or Cinemark with the movie and location already filled in.",
+      art: pickArt((state.results || []).slice(0, 8)),
+      tools: `
+        <form class="inline-form" id="theaterZipForm" novalidate>
+          <label class="sr-only" for="theaterZip">ZIP code</label>
+          <input id="theaterZip" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"
+            placeholder="ZIP code" value="${esc(state.zip || "")}" autocomplete="postal-code" />
+          <button class="btn btn--main" type="submit">Find theaters</button>
+        </form>
+        <p class="page-status" id="theaterStatus" aria-live="polite">${statusLine(state)}</p>`
+    })}
+    <section class="band" id="theaterResults">${resultsMarkup(state)}</section>
+    ${comingUpSection(state.releases || {})}
+  </main>
 `;

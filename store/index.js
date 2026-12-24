@@ -20,6 +20,7 @@ import MyList from "./myList";
 import Games from "./games";
 import Theaters from "./theaters";
 import Tv from "./tv";
+import Detail from "./detail";
 import HotTakes from "./hotTakes";
 
 // Movies folded into Home as a "Browse All" section (no more standalone
@@ -32,6 +33,7 @@ Home.movies = Movies;
 // them the SAME object so every handler that already reads/writes
 // state.Releases directly keeps working unchanged.
 Theaters.releases = Releases;
+Home.releases = Releases;
 
 // Movie News folded into Home as its own section (no more standalone /news
 // route) — same pattern again: keep it the SAME object so every handler
@@ -55,6 +57,7 @@ export {
   Games,
   Theaters,
   Tv,
+  Detail,
   HotTakes
 };
 
@@ -75,5 +78,6 @@ export default {
   Games,
   Theaters,
   Tv,
+  Detail,
   HotTakes
 };

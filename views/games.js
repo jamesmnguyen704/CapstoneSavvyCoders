@@ -10,6 +10,9 @@ import { GAMES, GENERATIONS, PLATFORMS, RIGS, UPCOMING } from "./_gamesData";
 import { releaseState, shelfFor } from "./_releaseState";
 import { gameCoverUrl, assetUrl } from "../services/api";
 import { escapeAttr } from "./_cards";
+import { calendarButton } from "./_comingUp";
+import { pageHead, relativeTime, sectionHead } from "./_ui";
+import { wire } from "./_wire";
 
 // Games in the library that have a film or TV adaptation on TMDB. The value is
 // the search term the adaptation is most findable under.
@@ -37,55 +40,29 @@ const ADAPTATIONS = {
 // `gen` (optional) maps a platform tag to the console generation a source
 // named, e.g. { psn: "ps5" }. Without it the generic PLATFORMS label is shown;
 // a generation is never guessed.
-function platformBadges(platforms, gen) {
-  return platforms
-    .map(
-      p =>
-        `<span class="game-badge" data-platform="${escapeAttr(p)}">${escapeAttr(
-          GENERATIONS[gen?.[p]] || PLATFORMS[p] || p
-        )}</span>`
-    )
-    .join("");
+function platformNames(platforms, gen) {
+  return platforms.map(p => GENERATIONS[gen?.[p]] || PLATFORMS[p] || p).join(", ");
 }
 
-// `compact` keeps every card the same height, for rows on other pages.
+// `compact` keeps every tile the same height, for rows on other pages.
 export function gameCard(game, { compact = false } = {}) {
   const cover = gameCoverUrl(game.cover);
   const adaptation = compact ? null : ADAPTATIONS[game.title];
-  const note = !compact && game.notes ? Object.values(game.notes)[0] : "";
+  const title = escapeAttr(game.title);
 
   return `
-    <article
-      class="game-card${game.recalled ? " game-card--recalled" : ""}"
-      data-game-key="${escapeAttr(gameKey(game.title))}"
-      role="button"
-      tabindex="0"
-      aria-label="${escapeAttr(game.title)} — reviews and news"
-    >
-      <div class="game-cover-wrap">
+    <article class="tile">
+      <div class="tile__art">
         ${
           cover
-            ? `<img class="game-cover${
-                game.coverWide ? " game-cover--wide" : ""
-              }" src="${escapeAttr(cover)}" alt="${escapeAttr(
-                game.title
-              )}" loading="lazy" />`
-            : `<div class="game-cover game-cover--placeholder" aria-hidden="true">🎮</div>`
+            ? `<img src="${escapeAttr(cover)}" alt="" loading="lazy" />`
+            : `<span class="tile__blank" aria-hidden="true">${title}</span>`
         }
-        ${game.recalled ? `<span class="game-flag">From memory</span>` : ""}
+        <button class="tile__open" type="button" data-game-key="${escapeAttr(gameKey(game.title))}" aria-label="Details for ${title}"></button>
       </div>
-      <div class="game-body">
-        <h3 class="game-title">${escapeAttr(game.title)}</h3>
-        <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
-        ${note ? `<p class="game-note">${escapeAttr(note)}</p>` : ""}
-        ${
-          adaptation
-            ? `<button class="game-adapt" type="button" data-adaptation="${escapeAttr(
-                adaptation
-              )}">▶ Watch the adaptation</button>`
-            : ""
-        }
-      </div>
+      <h3 class="tile__title">${title}</h3>
+      <p class="tile__meta">${escapeAttr(platformNames(game.platforms, game.gen))}</p>
+      ${adaptation ? `<button class="tile__talk game-adapt" type="button" data-adaptation="${escapeAttr(adaptation)}">Watch the adaptation</button>` : ""}
     </article>
   `;
 }
@@ -125,16 +102,17 @@ function filterChips(active) {
       c => `
       <button
         type="button"
-        class="game-chip${c.key === active ? " game-chip--active" : ""}"
+        class="chip game-chip${c.key === active ? " is-on" : ""}"
+        aria-pressed="${c.key === active}"
         data-game-platform="${c.key}"
-      >${escapeAttr(c.label)} <span class="game-chip-count">${counts[c.key] || 0}</span></button>`
+      >${escapeAttr(c.label)} <span class="chip__n">${counts[c.key] || 0}</span></button>`
     )
     .join("");
 }
 
 const STATUS_LABELS = {
-  dated: "Dated",
-  window: "Window",
+  dated: "Date set",
+  window: "Date to come",
   rumored: "Rumored"
 };
 
@@ -186,7 +164,7 @@ export function findGameByKey(key) {
 
 function reviewsList(articles) {
   if (!articles.length) {
-    return `<p class="game-modal-empty">No headlines on the wire yet for this one.</p>`;
+    return `<p class="game-modal-empty">No headlines about this one right now.</p>`;
   }
   return `
     <ul class="game-modal-news">
@@ -197,7 +175,7 @@ function reviewsList(articles) {
           <a href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer">
             <span class="game-modal-news-title">${escapeAttr(a.title)}</span>
             <span class="game-modal-news-meta">${escapeAttr(a.source)}${
-              a.publishedAt ? ` · ${relativeTime(a.publishedAt)}` : ""
+              a.publishedAt ? `, ${relativeTime(a.publishedAt)}` : ""
             }</span>
           </a>
         </li>
@@ -214,7 +192,7 @@ function reviewsList(articles) {
 // game's news is matched client-side against the wire already in state.
 export function gameModalContent(key, state) {
   const game = findGameByKey(key);
-  if (!game) return `<p class="game-modal-empty">Couldn't find that one.</p>`;
+  if (!game) return `<p class="game-modal-empty">That game isn't in the list any more.</p>`;
 
   const isUpcoming = UPCOMING.includes(game);
   const release = isUpcoming ? releaseState(game) : null;
@@ -228,23 +206,25 @@ export function gameModalContent(key, state) {
         ${
           cover
             ? `<img class="game-modal-cover" src="${escapeAttr(cover)}" alt="" />`
-            : `<div class="game-modal-cover game-modal-cover--placeholder" aria-hidden="true">🎮</div>`
+            : `<div class="game-modal-cover tile__blank" aria-hidden="true">${escapeAttr(game.title)}</div>`
         }
         <div class="game-modal-head-body">
           <h2 class="game-modal-title">${escapeAttr(game.title)}</h2>
-          <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
+          <p class="game-modal-note">${escapeAttr(platformNames(game.platforms, game.gen))}</p>
           ${
             isUpcoming
               ? `<p class="game-modal-release">
                    <strong>${escapeAttr(release.status || STATUS_LABELS[game.status] || game.status)}</strong>
-                   · ${escapeAttr(release.when)}
+                   ${escapeAttr(whenText(release))}
                  </p>
                  <p class="game-modal-note">${escapeAttr(game.note)}</p>`
-              : `<p class="game-modal-release"><strong>In the library</strong></p>`
+              : `<p class="game-modal-release"><strong>In the library</strong></p>
+                 ${game.notes ? `<p class="game-modal-note">${Object.values(game.notes).map(escapeAttr).join(". ")}</p>` : ""}
+                 ${game.recalled ? `<p class="game-modal-note">Listed from memory</p>` : ""}`
           }
           ${
             adaptation
-              ? `<button class="game-adapt" type="button" data-adaptation="${escapeAttr(adaptation)}">▶ Watch the adaptation</button>`
+              ? `<button class="btn btn--small game-adapt" type="button" data-adaptation="${escapeAttr(adaptation)}">Watch the adaptation</button>`
               : ""
           }
         </div>
@@ -255,197 +235,56 @@ export function gameModalContent(key, state) {
   `;
 }
 
+// releaseState writes "Feb 23, 2027 · in 61 days"; read as a sentence here.
+const whenText = release => String(release.when || "").replace(" · ", ", ");
+
 // Cards for what's still ahead. A game whose date has passed leaves the shelf on
 // its own (see _releaseState.js); if nothing is left, say so rather than show an
 // empty box.
-function radarCards(articles) {
+function upcomingCards(articles) {
   const shelf = shelfFor(UPCOMING);
   return shelf.length
-    ? shelf.map(g => radarCard(g, articles)).join("")
-    : `<p class="radar-note">Nothing on the radar right now — everything I was waiting on is out.</p>`;
+    ? shelf.map(g => upcomingCard(g, articles)).join("")
+    : `<p class="empty">Everything on the list is out. New games get added when they have a date.</p>`;
 }
 
-// Upcoming titles have no box art in the library yet, so these cards lead with
-// the release window instead of a cover.
-function radarCard(game, articles) {
-  const related = newsForUpcoming(game, articles);
+function upcomingCard(game, articles) {
   const release = releaseState(game);
-
+  const headlines = newsForUpcoming(game, articles, 9).length;
+  const title = escapeAttr(game.title);
   return `
-    <article
-      class="radar-card"
-      data-status="${escapeAttr(game.status)}"
-      data-game-key="${escapeAttr(gameKey(game.title))}"
-      role="button"
-      tabindex="0"
-      aria-label="${escapeAttr(game.title)} — reviews and release info"
-    >
-      ${
-        game.art
-          ? `<img class="radar-art" src="${escapeAttr(gameCoverUrl(game.art))}" alt="" aria-hidden="true" loading="lazy" />`
-          : ""
-      }
-      <div class="radar-top">
-        <span class="radar-status">${escapeAttr(release.status || STATUS_LABELS[game.status] || game.status)}</span>
-        <span class="radar-window">${escapeAttr(release.when)}</span>
+    <article class="panel next-game">
+      <p class="next-game__days">${
+        release.days === null || release.days === undefined
+          ? `<b class="num">${escapeAttr(release.when)}</b>`
+          : release.days === 0
+            ? `<b class="num">Out</b> today`
+            : `<b class="num">${release.days}</b> ${release.days === 1 ? "day" : "days"}`
+      }</p>
+      <h3 class="panel__title">${title}</h3>
+      <p class="tile__meta">${escapeAttr(platformNames(game.platforms, game.gen))}${game.date ? `, ${escapeAttr(game.window)}` : ""}</p>
+      <p class="next-game__note">${escapeAttr(game.note)}</p>
+      <div class="btn-row">
+        <button type="button" class="btn btn--small" data-game-key="${escapeAttr(gameKey(game.title))}">${headlines ? `${headlines} headline${headlines === 1 ? "" : "s"}` : "Details"}</button>
+        ${game.date ? calendarButton({ id: game.title, title: game.title, date: game.date, kind: "Game" }) : ""}
       </div>
-      <h3 class="radar-title">${escapeAttr(game.title)}</h3>
-      <div class="game-badges">${platformBadges(game.platforms, game.gen)}</div>
-      <p class="radar-note">${escapeAttr(game.note)}</p>
-      ${
-        related.length
-          ? `<div class="radar-news">
-              ${related
-                .map(
-                  a => `
-                <a class="radar-news-item" href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer">
-                  <span class="radar-news-title">${escapeAttr(a.title)}</span>
-                  <span class="radar-news-meta">${escapeAttr(a.source)}${
-                    a.publishedAt ? ` · ${relativeTime(a.publishedAt)}` : ""
-                  }</span>
-                </a>`
-                )
-                .join("")}
-            </div>`
-          : // Without this the card bottoms out on a void whenever the wire has
-            // nothing matching, which reads as broken rather than quiet.
-            `<p class="radar-news-empty">No headlines on the wire yet.</p>`
-      }
-      ${
-        game.adaptation
-          ? `<button class="game-adapt" type="button" data-adaptation="${escapeAttr(
-              game.adaptation
-            )}">▶ Watch the adaptation</button>`
-          : ""
-      }
-    </article>
-  `;
+    </article>`;
 }
 
-// The rigs tree: one card per machine, with what's played on it.
+// One card per machine, with what's played on it.
 function rigCard(rig) {
   const owned = GAMES.filter(g => g.platforms.some(p => rig.platforms.includes(p)));
-  const featured = owned.filter(g => g.featured);
-  const art = owned.filter(g => g.cover).slice(0, 8);
-
+  const art = owned.filter(g => g.cover).slice(0, 6);
   return `
-    <article class="rig" style="--rig-accent:${rig.accent}">
-      <header class="rig-head">
-        <img class="rig-logo" src="${escapeAttr(assetUrl(`console-logos/${rig.logo}`))}" alt="${escapeAttr(rig.name)}" loading="lazy" />
-        <div>
-          <h3 class="rig-name">${escapeAttr(rig.name)}</h3>
-          <span class="rig-count">${featured.length} featured · ${owned.length} owned</span>
-        </div>
-      </header>
-      <div class="rig-services">
-        ${rig.services.map(s => `<span class="rig-service">${escapeAttr(s)}</span>`).join("")}
+    <article class="panel rig">
+      <div class="rig__logo${rig.darkLogo ? " rig__logo--flip" : ""}"><img src="${escapeAttr(assetUrl(`console-logos/${rig.logo}`))}" alt="" loading="lazy" /></div>
+      <h3 class="panel__title">${escapeAttr(rig.name)}</h3>
+      <p class="tile__meta">${rig.services.map(escapeAttr).join(", ")}</p>
+      <div class="rig__covers" aria-hidden="true">
+        ${art.map(g => `<img src="${escapeAttr(gameCoverUrl(g.cover))}" alt="" loading="lazy" />`).join("")}
       </div>
-      <div class="rig-covers">
-        ${art
-          .map(
-            g => `<img class="rig-cover" src="${escapeAttr(gameCoverUrl(g.cover))}" alt="${escapeAttr(g.title)}" title="${escapeAttr(g.title)}" loading="lazy" />`
-          )
-          .join("")}
-      </div>
-      <button class="rig-filter" type="button" data-game-platform="${escapeAttr(rig.platforms[0])}">
-        See all ${owned.length} →
-      </button>
-    </article>
-  `;
-}
-
-function newsItem(a) {
-  const when = a.publishedAt ? relativeTime(a.publishedAt) : "";
-  return `
-    <a class="gnews-card" href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer">
-      ${
-        a.image
-          ? `<img class="gnews-thumb" src="${escapeAttr(a.image)}" alt="" loading="lazy" />`
-          : `<span class="gnews-thumb gnews-thumb--placeholder" aria-hidden="true">🎮</span>`
-      }
-      <span class="gnews-body">
-        <span class="gnews-title">${escapeAttr(a.title)}</span>
-        <span class="gnews-meta">${escapeAttr(a.source)}${when ? ` · ${when}` : ""}</span>
-      </span>
-    </a>
-  `;
-}
-
-function relativeTime(iso) {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "";
-  const mins = Math.round((Date.now() - t) / 60000);
-  if (mins < 60) return `${Math.max(mins, 1)}m ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
-}
-
-// The lead story carries a full-bleed image, so it has to be an item that
-// actually has one — the wire regularly returns text-only entries.
-function leadStory(a) {
-  return `
-    <a class="gnews-lead" href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer">
-      <img class="gnews-lead-img" src="${escapeAttr(a.image)}" alt="" loading="lazy" />
-      <div class="gnews-lead-body">
-        <span class="gnews-lead-kicker">Top story</span>
-        <h3 class="gnews-lead-title">${escapeAttr(a.title)}</h3>
-        ${a.excerpt ? `<p class="gnews-lead-excerpt">${escapeAttr(a.excerpt)}</p>` : ""}
-        <span class="gnews-meta">${escapeAttr(a.source)}${
-          a.publishedAt ? ` · ${relativeTime(a.publishedAt)}` : ""
-        }</span>
-      </div>
-    </a>
-  `;
-}
-
-// Gaming news, now the centrepiece of the page rather than a side rail.
-// Re-rendered on its own once the feed lands — and so is the radar, whose
-// cards embed headlines of their own.
-export function renderGamesNews(state) {
-  const el = document.querySelector("#gamesNews");
-  if (el) el.innerHTML = gamesNewsPanel(state);
-
-  const radar = document.querySelector("#radarGrid");
-  if (radar) radar.innerHTML = radarCards(state.news);
-}
-
-function gamesNewsPanel(state) {
-  const items = state.news || [];
-
-  if (state.newsLoading) {
-    return `
-      ${newsHead()}
-      <div class="gnews-grid">
-        ${Array.from({ length: 9 })
-          .map(() => `<div class="gnews-card gnews-card--skeleton"><span class="skeleton gnews-skel"></span></div>`)
-          .join("")}
-      </div>
-    `;
-  }
-
-  if (!items.length) {
-    return `${newsHead()}<p class="gnews-empty">Couldn't load the gaming wire right now.</p>`;
-  }
-
-  const leadIndex = items.findIndex(a => a.image);
-  const lead = leadIndex >= 0 ? items[leadIndex] : null;
-  const rest = lead ? items.filter((_, i) => i !== leadIndex) : items;
-
-  return `
-    ${newsHead()}
-    ${lead ? leadStory(lead) : ""}
-    <div class="gnews-grid">${rest.map(newsItem).join("")}</div>
-  `;
-}
-
-function newsHead() {
-  return `
-    <h2 class="gnews-head">
-      Gaming News
-      <span class="gnews-sub">Consoles, PC &amp; the games worth your time — refreshed every few minutes</span>
-    </h2>
-  `;
+      <button class="btn btn--small" type="button" data-game-platform="${escapeAttr(rig.platforms[0])}">Show its games</button>
+    </article>`;
 }
 
 export function filterGames({ platform = "all", search = "" } = {}) {
@@ -458,7 +297,7 @@ export function filterGames({ platform = "all", search = "" } = {}) {
 }
 
 // The library is the archive, not the headline — show a slice of it by default
-// so the page leads with news and upcoming releases. Filtering or searching
+// so the page leads with upcoming releases and news. Filtering or searching
 // opts out of the cap, since by then the visitor is deliberately digging.
 const LIBRARY_PREVIEW = 12;
 
@@ -479,11 +318,7 @@ function visibleGames(state) {
 
 function showAllButton(hidden) {
   if (!hidden) return "";
-  return `
-    <button class="games-showall" type="button" data-games-show-all>
-      Show all ${GAMES.length} games <span class="games-showall-more">+${hidden} more</span>
-    </button>
-  `;
+  return `<button class="btn" type="button" data-games-show-all>Show all ${GAMES.length} games</button>`;
 }
 
 // Re-renders just the grid + count, so typing in the search box doesn't
@@ -497,7 +332,7 @@ export function renderGamesResults(state) {
   const { shown, total, hidden } = visibleGames(state);
   grid.innerHTML = shown.length
     ? shown.map(g => gameCard(g)).join("")
-    : `<p class="game-empty">No games match that filter.</p>`;
+    : `<p class="empty">No games match. Clear the search or pick another console.</p>`;
   if (count) count.textContent = `${shown.length} of ${GAMES.length}`;
   if (more) more.innerHTML = showAllButton(hidden);
 
@@ -509,60 +344,39 @@ export default state => {
   const { shown, hidden } = visibleGames(state);
 
   return html`
-    <section class="games-page">
-      <header class="games-header">
-        <span class="games-kicker">Off the clock</span>
-        <h1>The Gaming Desk</h1>
-        <p class="games-subtitle">
-          What's coming, what's being written about it, and the ${GAMES.length}
-          games sitting on my own shelf — several with a film or TV adaptation
-          you can jump straight into.
-        </p>
-      </header>
+    <main class="page">
+      ${pageHead({
+        title: "Games",
+        note: `What's coming, what's being written about it, and the ${GAMES.length} games on James's own shelf.`,
+        wall: shelfGames(9).map(g => gameCoverUrl(g.cover))
+      })}
 
-      <section class="radar">
-        <h2 class="radar-head">
-          On My Radar
-          <span class="radar-sub">What I'm waiting on — dates move, these are the latest I have</span>
-        </h2>
-        <div class="radar-grid" id="radarGrid">
-          ${radarCards(state.news)}
-        </div>
+      <section class="band">
+        ${sectionHead({ title: "Coming next", note: "Dates move. These are the latest announced." })}
+        <div class="trio">${upcomingCards(state.news)}</div>
       </section>
 
-      <section class="games-news" id="gamesNews">${gamesNewsPanel(state)}</section>
+      <div class="band">
+        ${wire(state.news, { id: "gamesNews", title: "Gaming news", loading: state.newsLoading })}
+      </div>
 
-      <section class="games-library">
-        <h2 class="library-head">
-          The Library
-          <span class="library-sub">${RIGS.map(r => r.name).join(" · ")}</span>
-        </h2>
+      <section class="band">
+        ${sectionHead({ title: "The library", note: `${GAMES.length} games across ${RIGS.length} machines.`, aside: `<span class="sec-count" id="gamesCount" aria-live="polite">${shown.length} of ${GAMES.length}</span>` })}
+        <div class="trio">${RIGS.map(rigCard).join("")}</div>
 
-        <div class="rigs">${RIGS.map(rigCard).join("")}</div>
-
-        <div class="games-controls" id="gamesFilters">
-          <div class="game-chips">${filterChips(platform)}</div>
-          <div class="games-controls-right">
-            <input
-              id="gamesSearch"
-              class="games-search"
-              type="search"
-              placeholder="Search the library…"
-              value="${escapeAttr(state.search || "")}"
-              aria-label="Search games"
-            />
-            <span class="games-count" id="gamesCount">${shown.length} of ${GAMES.length}</span>
-          </div>
+        <div class="filters filters--line" id="gamesFilters">
+          <div class="chips" role="group" aria-label="Console">${filterChips(platform)}</div>
+          <label class="field field--search">
+            <span class="sr-only">Search games</span>
+            <input id="gamesSearch" type="search" placeholder="Search the library" value="${escapeAttr(state.search || "")}" />
+          </label>
         </div>
 
-        <div class="games-grid games-grid--compact" id="gamesGrid">
-          ${shown.length
-            ? shown.map(g => gameCard(g)).join("")
-            : `<p class="game-empty">No games match that filter.</p>`}
+        <div class="tiles" id="gamesGrid">
+          ${shown.length ? shown.map(g => gameCard(g)).join("") : `<p class="empty">No games match. Clear the search or pick another console.</p>`}
         </div>
-
-        <div class="games-more" id="gamesMore">${showAllButton(hidden)}</div>
+        <div class="more" id="gamesMore">${showAllButton(hidden)}</div>
       </section>
-    </section>
+    </main>
   `;
 };

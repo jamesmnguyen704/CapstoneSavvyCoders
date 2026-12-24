@@ -1,14 +1,22 @@
 // File: views/viewNotFound.js
-// Purpose: 404 view — displayed when a route is not found by the router.
-// Notes: Simple user-facing message with a link back to the home page.
+// Purpose: The not-found page, shown for typos and dead links.
 import html from "html-literal";
-import oops404 from "url:../Assets/images/oops-404.jpg";
+import { pageHead } from "./_ui";
 
 export default () => html`
-  <section class="not-found">
-    <img src="${oops404}" alt="404 Error" class="error-image" />
-    <h1>404 - Page Not Found</h1>
-    <p>The page you're looking for doesn't exist.</p>
-    <a href="/" data-navigo>Go Home</a>
-  </section>
+  <main class="page">
+    ${pageHead({
+      wall: true,
+      title: "This page isn't playing",
+      note: "The link is broken or the page has moved. Search for a movie above, or start from one of these.",
+      tools: `
+        <div class="btn-row">
+          <a class="btn btn--main" href="/" data-navigo>Movies</a>
+          <a class="btn" href="/tv" data-navigo>TV</a>
+          <a class="btn" href="/theaters" data-navigo>In Theaters</a>
+          <a class="btn" href="/marvel" data-navigo>Marvel</a>
+          <a class="btn" href="/games" data-navigo>Games</a>
+        </div>`
+    })}
+  </main>
 `;

@@ -168,7 +168,10 @@ router.get("/discover", async (req, res) => {
     // yet even when they already have real box-office revenue. Box-office
     // sort already orders by something meaningful (revenue), so it doesn't
     // need the vote floor as a quality gate the way popularity/rating do.
-    if (sort !== "revenue.desc") params["vote_count.gte"] = 25;
+    // "Highest rated" needs a much higher floor: at 25 votes the top of the list
+    // is home-made films their own friends scored 10 out of 10.
+    if (sort === "vote_average.desc") params["vote_count.gte"] = 500;
+    else if (sort !== "revenue.desc") params["vote_count.gte"] = 25;
     if (genres) params.with_genres = genres;
     if (year) params.primary_release_year = year;
     if (minRating) params["vote_average.gte"] = minRating;

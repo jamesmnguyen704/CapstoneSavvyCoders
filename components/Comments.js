@@ -41,7 +41,7 @@ export default function Comments(state) {
           const id = escapeHtml(c._id || "");
           const avatar = c.avatar ? escapeHtml(c.avatar) : null;
           const characterBadge = c.isCharacter
-            ? `<span class="comment-character-badge" title="Fan-made character account, not a real Cinemetrics user">🎭 Character</span>`
+            ? `<span class="comment-character-badge" title="Fan-made character account, not a real Cinemetrics user">Fan-made character</span>`
             : "";
           // Server enforces real ownership on delete; this just hides the
           // button for comments that would be rejected anyway.
@@ -98,7 +98,7 @@ export default function Comments(state) {
           `;
         })
         .join("")
-    : `<li class="comment-empty">Be the first to comment.</li>`;
+    : `<li class="comment-empty">No comments yet.</li>`;
 
   // Posting requires an account now, so a signed-out visitor gets a prompt
   // instead of a form the server would just reject.
@@ -106,20 +106,21 @@ export default function Comments(state) {
     ? `
       <form id="commentForm" class="comment-form" novalidate>
         <p class="comment-as">Commenting as <strong>${escapeHtml(currentUser.username)}</strong></p>
-        <textarea id="text" placeholder="Share your thoughts…" maxlength="600" required></textarea>
-        <button type="submit" class="auth-btn comment-submit">Post comment</button>
+        <label class="sr-only" for="text">Your comment</label>
+        <textarea id="text" placeholder="What did you think?" maxlength="600" required></textarea>
+        <button type="submit" class="btn btn--main comment-submit">Post comment</button>
         <p id="commentMsg" class="auth-msg" role="alert" aria-live="polite"></p>
       </form>
     `
     : `
-      <p class="comment-login-prompt">
+      <p class="panel comment-login-prompt">
         <a href="/login" data-navigo>Log in</a> to leave a comment.
       </p>
     `;
 
   return `
     <section class="comments-section">
-      <h2>Comments</h2>
+      <h2 class="sec-title">Comments</h2>
 
       ${formOrPrompt}
 

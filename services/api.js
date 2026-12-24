@@ -76,6 +76,17 @@ export async function fetchUpcoming() {
   }
 }
 
+// trending this week
+export async function fetchTrending() {
+  try {
+    const response = await axios.get(`${API_BASE}/movies/trending`);
+    return response.data.results || [];
+  } catch (err) {
+    console.error("TRENDING ERROR:", err);
+    return [];
+  }
+}
+
 // now playing
 export async function fetchNowPlaying() {
   try {
@@ -140,6 +151,17 @@ export async function fetchTvShows() {
   } catch (err) {
     console.error("TV ERROR:", err);
     return { popular: [], topRated: [], onTheAir: [], providers: [] };
+  }
+}
+
+// One show: seasons, cast, networks, where to stream it.
+export async function fetchTvDetails(id) {
+  try {
+    const response = await axios.get(`${API_BASE}/tv/${id}/details`);
+    return response.data;
+  } catch (err) {
+    console.error("TV DETAILS ERROR:", err);
+    return null;
   }
 }
 
@@ -455,7 +477,7 @@ export async function fetchTopThreads(audience = "human") {
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
     console.error("TOP THREADS ERROR:", err);
-    return [];
+    return null; // the caller tells "offline" from "no threads yet"
   }
 }
 

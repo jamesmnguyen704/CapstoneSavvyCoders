@@ -1,19 +1,16 @@
 // File: store/theaters.js
-// Purpose: State store for the In Theaters view (ZIP lookup + now playing).
-// Notes: `zip` is seeded from localStorage in index.js so a returning visitor
-//        lands straight on their own theaters.
-// Metro East / St. Louis default so the page is useful on first load;
-// anyone can type their own ZIP and it's remembered from then on.
-export const DEFAULT_ZIP = "62034";
-
+// Purpose: State store for the In Theaters view (now playing + ZIP lookup).
+// Notes: `zip` stays empty until the visitor types one. index.js remembers it
+//        on their device, so they land on their own theaters next time.
 export default {
   header: "In Theaters",
   view: "Theaters",
-  zip: DEFAULT_ZIP,
+  zip: "",
   location: null, // { zip, city, state, lat, lng }
   radius: 25,
   theaters: [],
   results: [],
+  sort: "popular", // popular | rated | newest
   loading: false,
   error: ""
 };

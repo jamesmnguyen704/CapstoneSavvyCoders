@@ -155,3 +155,27 @@ accurately reported as a known limitation, not quietly patched over by
 loosening the match — a looser match is a separate, deliberate algorithm
 decision (see `docs/project-status.md`'s next-milestone notes) that needs its
 own precision/recall evaluation against real fixtures before shipping.
+
+## 2026-12-24: one stylesheet for the look, not a third layer on top
+
+The site was first themed gold on navy, then `marvel-theme.css` turned the
+accent red, then `layout.css` evened out the sizes. Each layer fixed what it
+touched and left the rest, which is why pages stopped matching: 80 colours, 89
+text sizes and 424 `!important`s, measured. Adding a fourth layer would have
+repeated the mistake, so all three were replaced by `style.css` (tokens, pages)
+and `panels.css` (pop-ups and the tracker, cleaned from the old rules).
+
+## 2026-12-24: spoilers are matched by film title, not by the word "spoiler"
+
+The server's Doomsday feed drops headlines containing words like "spoiler". A
+headline that simply says what happens gets through. So the site covers any
+headline naming a film in `FRESH_FILMS` from a week before release until ten
+weeks after. To cover another film, add a line there. Covered headlines are left
+out with one sentence saying how many; a page of grey "covered" cards was tried
+first and was useless on the Marvel page, where it is all of them.
+
+## 2026-12-24: no default ZIP
+
+In Theaters used to look up one fixed ZIP for every new visitor, so
+everyone saw one town's listings. It now shows what's playing nationwide until
+the visitor types a ZIP.

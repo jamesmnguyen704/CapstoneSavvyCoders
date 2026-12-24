@@ -10,5 +10,7 @@ export default {
   sort: "trending",
   results: [],          // hero uses results[0..5]; grid uses the full list
   total_results: 0,
+  page: 1,
+  total_pages: 1,
   loading: false
 };
