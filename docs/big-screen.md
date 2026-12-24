@@ -27,7 +27,7 @@ no database, and no second game inventory.
 | Movie detail | `/movies/:id/details` via `fetchMovieDetails()` | Genres, director, cert, cast, stream providers |
 | Trailers | `/movies/:id/videos` via `fetchMovieVideos()` | YouTube keys |
 | Game library (58 titles) | `views/_gamesData.js` (`GAMES`, `RIGS`, `PLATFORMS`) | Counts verified live: psn 23, switch 19, steam 13, xbox 5, discord 3 |
-| Cover art / console logos | `Assets/game-covers/`, `Assets/console-logos/` via `gameCoverUrl()`, `assetUrl()` | Served by the backend's scoped static routes |
+| Cover art / console logos | `Assets/game-covers/`, `Assets/console-logos/` via `gameCoverUrl()`, `assetUrl()` | Production: the website itself (`npm run build` copies both folders into `dist/`). Development: the backend's scoped static routes |
 | HTML escaping | `escapeAttr()` from `views/_cards.js` | |
 
 Not reused, on purpose: the editorial queue, `/research-cache`, the

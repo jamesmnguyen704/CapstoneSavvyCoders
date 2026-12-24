@@ -8,19 +8,21 @@ import axios from "axios";
 // Fallback to localhost for local development.
 const API_BASE = process.env.VITE_BACKEND_URL || "http://localhost:3000";
 
-// Game cover art lives in Assets/game-covers and is served by narrowly-scoped
-// express.static routes mounted in server/app.js (just that one folder, plus
-// Assets/console-logos below) — not the repo-root catch-all that was removed
-// for leaking the whole tree. Dynamic, dozens-of-files-by-runtime-name, so
-// Parcel can't fingerprint them the way it does the handful of imported
-// Assets/images/* files.
+// Game cover art lives in Assets/game-covers. Dynamic, dozens-of-files-by-
+// runtime-name, so Parcel can't fingerprint them the way it does the handful of
+// imported Assets/images/* files. `npm run build` copies that folder and
+// Assets/console-logos into dist/, so the live site serves its own pictures and
+// they show even when the API is down or behind. In development they come from
+// the narrowly-scoped express.static routes in server/app.js.
+const ASSET_BASE = process.env.NODE_ENV === "production" ? "" : API_BASE;
+
 export function gameCoverUrl(file) {
-  return file ? `${API_BASE}/Assets/game-covers/${file}` : null;
+  return file ? `${ASSET_BASE}/Assets/game-covers/${file}` : null;
 }
 
 // Any other static asset served out of the repo root (console logos, etc).
 export function assetUrl(path) {
-  return path ? `${API_BASE}/Assets/${path}` : null;
+  return path ? `${ASSET_BASE}/Assets/${path}` : null;
 }
 
 export async function fetchHomeData() {
