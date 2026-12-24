@@ -1,5 +1,24 @@
 # Decision log — Cinemetrics
 
+## 2026-12-23 — page edges, title sizes and poster sizes live in `layout.css`, loaded last
+
+`style.css` resets every `<section>`'s margin and padding with `!important`, so
+each page had been putting its own back, or not: at 1366px wide, content
+started at seven different left edges, and one poster had four sizes across the
+phone pages. `layout.css` holds one set of variables (`--edge`,
+`--type-section`, `--poster-min`) and is the only place to change them. It's a
+separate file, like `marvel-theme.css`, because `style.css` is the most
+contested file in the repo. Its `!important` flags exist only to beat that
+reset. If the reset is ever removed, most of them can go too.
+
+## 2026-12-23 — Road to Secret Wars progress is saved on the device, not in the database
+
+`services/road.js` uses `localStorage`, like `services/watchlist.js`. It needs
+no account and works while the database is down. It is separate from "Mark
+Watched" in the movie pop-up, whose `UserMedia` records only cover movies
+(see the media-type gap in `docs/project-status.md`), so shows couldn't be
+stored there. The saved keys come from `views/_roadData.js`: never rename one.
+
 ## 2026-12-04 — Big Screen is a lazy, self-contained route, not a restyle of existing pages
 
 `/big-screen` lives in `bigscreen/` with its own scoped CSS and its own

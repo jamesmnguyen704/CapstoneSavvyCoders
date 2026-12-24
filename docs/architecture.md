@@ -96,6 +96,7 @@ No test framework dependency — uses Node's built-in test runner
 
 ```
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
+node --test views/*.test.js   # no database or .env needed
 ```
 
 **`--test-concurrency=1` is required, not optional.** Node's test runner

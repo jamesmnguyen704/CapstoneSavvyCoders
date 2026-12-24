@@ -12,6 +12,30 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## Road to Secret Wars tracker + one set of sizes (2026-12-23, branch `feat/road-to-secret-wars`)
+
+- **Goal:** turn the Marvel page's "Road to Secret Wars" into a checklist people
+  come back to, and make phone and desktop look like the same site.
+- **Files:**
+  - New: `views/_roadData.js` (titles and maths, pure), `views/_road.js`
+    (markup), `services/road.js` (saved ticks), `views/_roadData.test.js`,
+    `layout.css`.
+  - Edited: `views/marvel.js`, `views/home.js`, `index.js`, `marvel-theme.css`,
+    `index.html` (one `<link>`), `README.md`, docs. No server code, and
+    `style.css` is untouched.
+- **Replaced on the Marvel page:** the "Catch up before Doomsday" card and the
+  three date cards. The same list and dates are in the tracker.
+- **Tests run:** 7/7 in `views/_roadData.test.js`; the 26 server tests that need
+  no database pass. The database-backed ones were not run.
+- **Confirmed in a browser** (production build, live API responses replayed):
+  ticking, unticking, whole phases, both lists, reload, blocked storage and
+  keyboard, at 390px and 1366px. All 12 pages checked at 360, 390, 768, 1366 and
+  1920px: nothing runs off the screen and no text touches its edge. `/big-screen`
+  renders pixel-identical to before.
+- **Known limitations:** checked in desktop Chrome's phone mode, not on a real
+  phone. Ticks don't sync between devices. Daredevil: Born Again season 3 is
+  listed as "Expected March 2027" and joins the count once it has a `date`.
+
 ## Big Screen — TV mode + Android TV tile (2026-12-04, working tree only, NOT committed)
 
 Full detail, research, capability matrix, roadmap and TV instructions:

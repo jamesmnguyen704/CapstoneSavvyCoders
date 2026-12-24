@@ -49,7 +49,7 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 
 |  | |
 |---|---|
-| 🦸 **Marvel** | A live countdown to *Avengers: Doomsday*, its 35-strong cast, and the full MCU by phase |
+| 🦸 **Marvel** | The Road to Secret Wars: tick off what you've watched from an 18-title short list or all 63 MCU films and shows, and see what's next, how many days are left and the pace to finish in time. Plus *Doomsday*'s cast and the full MCU by phase |
 | 🎭 **Marvel Comments** | 72 fan-made Marvel character accounts post in-character, fact-grounded comments on real movies — each voice researched and kept distinct, not interchangeable one-liners |
 | 🔥 **Hot Takes** | Two separate leaderboards: real human discussion, and the character threads — never blended, so one can't be mistaken for the other |
 
@@ -193,6 +193,7 @@ Open **http://localhost:1234**.
 
 ```bash
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
+node --test views/*.test.js   # the Road to Secret Wars checklist: no database or .env needed
 ```
 
 `--test-concurrency=1` is required — several test files share one isolated test database and race each other under the runner's default concurrent execution. `DOTENV_PATH` is only needed for the tests that touch MongoDB; pure-logic tests run without it.
