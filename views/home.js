@@ -106,10 +106,20 @@ function shelf(title, href, linkText, cards) {
     </section>`;
 }
 
+export const homeDates = st => comingUpSection(st.releases || {}, { limit: 6, more: "/theaters" });
+
+export const homeNews = news =>
+  wire((news.articles || []).filter(aboutTheScreen), {
+    id: "movieNews",
+    title: "Movie news",
+    topics: true,
+    loading: Boolean(news.loading),
+    failed: Boolean(news.failed)
+  });
+
 export default st => {
   const featured = (st.trending || []).filter(m => m.backdrop_path).slice(0, 5);
   const inTheaters = (st.nowPlaying || []).filter(m => m.poster_path).slice(0, 14);
-  const news = st.news || {};
 
   return html`
     <main class="page">
@@ -117,11 +127,9 @@ export default st => {
       ${marvelCountdown()}
       ${shelf("In theaters now", "/theaters", "Find tickets near you", inTheaters.map(m => movieCard(m)))}
       ${shelf("On the games shelf", "/games", `See all ${LIBRARY_SIZE} games`, shelfGames().map(g => gameCard(g, { compact: true })))}
-      ${comingUpSection(st.releases || {}, { limit: 6, more: "/theaters" })}
+      <div id="homeDates">${homeDates(st)}</div>
       <section class="band" id="browse-all">${browseAllSection(st.movies || {})}</section>
-      <div class="band" id="movie-news">
-        ${wire((news.articles || []).filter(aboutTheScreen), { id: "movieNews", title: "Movie news", topics: true, failed: Boolean(news.failed) })}
-      </div>
+      <div class="band" id="movie-news">${homeNews(st.news || {})}</div>
     </main>
   `;
 };

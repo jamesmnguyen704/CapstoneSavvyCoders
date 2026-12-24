@@ -7,13 +7,11 @@ import { Header, Nav, Main, Footer } from "./components";
 import CommentsComponent from "./components/Comments";
 import * as state from "./store";
 import Navigo from "navigo";
-import { camelCase } from "lodash";
 
 // Local intro MP4 (Parcel will bundle/serve this)
 import teaserMp4 from "./Assets/images/teaser.mp4";
 import {
   fetchHomeData,
-  fetchPopular,
   fetchUpcomingCurated,
   fetchMarvelMovies,
   fetchMovieVideos,
@@ -37,7 +35,6 @@ import {
   fetchTvShows,
   fetchTvByProvider,
   fetchTvDetails,
-  fetchTopRated,
   fetchMovieDetails,
   fetchDoomsday,
   searchMovies,
@@ -45,7 +42,8 @@ import {
   discoverMovies,
   fetchPersonDetails
 } from "./services/api";
-import { renderMoviesResults } from "./views/movies";
+import { browseAllSection, renderMoviesResults } from "./views/movies";
+import { homeDates, homeNews } from "./views/home";
 import { renderGamesResults, gameModalContent } from "./views/games";
 import { renderTheaterResults } from "./views/theaters";
 import { renderTvShows } from "./views/tv";
@@ -74,6 +72,20 @@ const API_BASE =
   "http://localhost:3000";
 
 watchForSlowServer();
+
+// A new page starts at the top; Back returns to where the visitor was. This
+// listener is added before the router's so it knows which one is happening.
+const scrollOf = new Map();
+let shownPath = null;
+let wentBack = false;
+window.addEventListener("popstate", () => (wentBack = true));
+
+function placeScroll() {
+  const path = window.location.pathname;
+  if (path !== shownPath) window.scrollTo(0, wentBack ? scrollOf.get(path) || 0 : 0);
+  shownPath = path;
+  wentBack = false;
+}
 
 const router = new Navigo("/");
 
@@ -241,6 +253,7 @@ async function render(st = state.Home) {
     ${Footer(st)}
   `;
 
+  placeScroll();
   router.updatePageLinks();
 
   //  attaching my event listeners
@@ -2386,17 +2399,55 @@ async function loadReleases() {
   }
 }
 
+// The parts of Home below the first screen. Each fills its own section as it
+// arrives, so a slow one doesn't hold up the others.
+async function loadHomeRest() {
+  const onHome = () => window.location.pathname === "/" || document.querySelector("#homeHero");
+  const fill = (id, markup) => {
+    const el = document.querySelector(id);
+    if (el && onHome()) el.innerHTML = markup;
+  };
+
+  const browse = (async () => {
+    if (!state.Movies.genres.length) state.Movies.genres = await fetchGenres();
+    if (!state.Movies.results.length) await loadMoviesResults();
+    state.Movies.loading = false;
+    fill("#browse-all", browseAllSection(state.Movies));
+    attachMoviesFilterHandlers();
+    syncBookmarkButtons();
+  })();
+
+  const dates = loadReleases().then(() => {
+    fill("#homeDates", homeDates(state.Home));
+    syncBookmarkButtons();
+  });
+
+  const news = (async () => {
+    if (!state.News.cache.movies?.length) {
+      try {
+        state.News.cache.movies = await fetchNewsTab("movies");
+        state.News.failed = false;
+      } catch {
+        state.News.failed = true;
+      }
+    }
+    state.News.articles = state.News.cache.movies || [];
+    state.News.loading = false;
+    fill("#movie-news", homeNews(state.News));
+  })();
+
+  await Promise.allSettled([browse, dates, news]);
+}
+
 // where my router hooks happen
 router.hooks({
   before: async (done, match) => {
     dismissOverlays();
+    if (shownPath) scrollOf.set(shownPath, window.scrollY);
     const path = match?.url || "/";
-    // Only the first segment names the view — a param route like
-    // "/comments/969681" has to resolve to "comments", not get camelCased
-    // whole (which lodash turns into "comments969681", matching no case
-    // below and silently falling through to the 404 page).
+    // Only the first segment names the view: "/comments/969681" is "comments".
     const firstSegment = path.split("/").filter(Boolean)[0] || "";
-    const view = path === "/" || path === "" ? "home" : camelCase(firstSegment);
+    const view = path === "/" || path === "" ? "home" : firstSegment.replace(/-(\w)/g, (_, c) => c.toUpperCase());
 
     console.log("Router resolved view:", view);
 
@@ -2405,47 +2456,13 @@ router.hooks({
 
     switch (view) {
       case "home": {
-        // Home now also carries the old standalone Movies page's "Browse All"
-        // filter grid (state.Home.movies === state.Movies, same object) —
-        // merged so visitors don't have to leave Home to filter/browse.
-        const [home, topRated] = await Promise.all([
-          fetchHomeData(),
-          fetchTopRated(),
-          loadReleases()
-        ]);
-        state.Home.trending = home.trending;
-        state.Home.nowPlaying = home.nowPlaying;
-        state.Home.popular = home.popular;
-        state.Home.topRated = topRated;
-
-        try {
-          if (!state.Movies.genres.length) {
-            state.Movies.genres = await fetchGenres();
-          }
-          state.Movies.loading = true;
-          await loadMoviesResults();
-          state.Movies.loading = false;
-        } catch {
-          state.Movies.results = [];
-          state.Movies.loading = false;
+        // Only what the first screen shows. loadHomeRest fills in the rest.
+        if (!state.Home.trending.length || !state.Home.nowPlaying.length) {
+          const home = await fetchHomeData();
+          state.Home.trending = home.trending;
+          state.Home.nowPlaying = home.nowPlaying;
         }
-
-        // Movie News folded in too (state.Home.news === state.News) — TV and
-        // Games already distribute their own news instead of a shared page,
-        // this is the same move for the movie wire.
-        if (!state.News.cache.movies?.length) {
-          try {
-            const articles = await fetchNewsTab("movies");
-            state.News.articles = articles;
-            state.News.failed = false;
-            state.News.cache.movies = articles;
-          } catch {
-            state.News.articles = [];
-            state.News.failed = true;
-          }
-        } else {
-          state.News.articles = state.News.cache.movies;
-        }
+        if (!state.Movies.results.length) state.Movies.loading = true;
         break;
       }
 
@@ -2584,7 +2601,10 @@ router.hooks({
 // Routes
 router
   .on({
-    "/": () => render(state.Home),
+    "/": () => {
+      render(state.Home);
+      loadHomeRest();
+    },
     "/marvel": () => render(state.Marvel),
     "/about": () => render(state.AboutMe),
     "/comments/:movieId": () => render(state.Comments),

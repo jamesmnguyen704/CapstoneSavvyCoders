@@ -28,6 +28,7 @@ Every page is built from the same few functions, so pages can't drift apart:
 | `views/_comingUp.js` | The dated list of movies and games |
 | `style.css` | Tokens and everything on a page |
 | `panels.css` | Pop-ups, comments, toasts, the Marvel tracker |
+| `icons.css` | Only the icons in use (Font Awesome class names). Add a line to add one |
 
 **Colour rule:** white is for reading, red is for pressing, gold is for numbers.
 Titles are Bebas Neue, everything else Barlow. Sizes and corners come from the
@@ -38,6 +39,11 @@ through `openOverlay`. It adds a step to the browser history, so Back closes the
 pop-up, and movies and shows get a real address (`/movie/:id`, `/show/:id`) that
 opens as a page when shared. It must be imported before the router is created:
 its `popstate` listener has to run first.
+
+**Home paints in two steps.** The route waits only for what the first screen
+shows (`fetchHomeData`). `loadHomeRest` then fills dates, the movie browser and
+news, each into its own section, so a slow one can't hold up the rest. Fonts are
+served from `Assets/fonts`, not a third party.
 
 **Not-found pages.** The build copies `index.html` to `404.html`. Netlify serves
 it with a real 404 status for anything `_redirects` doesn't list. A new route
