@@ -43,8 +43,8 @@ const ACCOMPLISHMENTS = [
 const HIGHLIGHTS = [
   { stat: "9,866 ms to 5 ms", label: "Response time on the Marvel route, after adding a response-cache layer and a boot-time warm-up" },
   { stat: "19 sources", label: "News outlets deduped and balanced so no single wire dominates the feed" },
-  { stat: "11 devices", label: "Verified responsive layout — iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7, Z Fold 7" },
-  { stat: "0 frameworks", label: "No React — native ES modules, a hand-rolled component layer, and an Express API" }
+  { stat: "9 phones", label: "Layout checked at the screen sizes of iPhone 15, 16 and 17, Pixel 8, 9 and 10, Galaxy S24, Z Flip 7 and Z Fold 7" },
+  { stat: "No React", label: "The front end is plain JavaScript modules with its own small set of components" }
 ];
 
 const EXPERIENCE = [
@@ -186,7 +186,7 @@ function school(e) {
 }
 
 export default () => html`
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     ${pageHead({
       wall: true,
       title: "James Nguyen",

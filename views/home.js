@@ -23,12 +23,12 @@ const TMDB_IMG = "https://image.tmdb.org/t/p";
 function whereToWatch(movie) {
   const a = movie.availability;
   if (!a || !a.type) return "";
-  const logo = a.logo ? `<img src="${a.logo}" alt="" />` : "";
+  const logo = a.logo ? `<img src="${escapeAttr(a.logo)}" alt="" />` : "";
   return `<p class="hero__where">${a.type === "theaters" ? "" : logo}${escapeAttr(a.label)}</p>`;
 }
 
 function heroSlide(movie, i) {
-  const art = movie.backdrop_path;
+  const art = escapeAttr(movie.backdrop_path);
   return `
     <article class="hero__slide" data-hero-slide${i === 0 ? "" : " hidden"}>
       <img class="hero__art" src="${TMDB_IMG}/w1280${art}"
@@ -58,7 +58,7 @@ function hero(movies) {
           .map(
             (m, i) => `
           <button type="button" class="hero__pick${i === 0 ? " is-on" : ""}" data-hero-pick="${i}" aria-pressed="${i === 0}" aria-label="${escapeAttr(m.title)}">
-            <img src="${TMDB_IMG}/w300${m.backdrop_path}" alt="" />
+            <img src="${TMDB_IMG}/w300${escapeAttr(m.backdrop_path)}" alt="" />
             <span>${escapeAttr(m.title)}</span>
           </button>`
           )
@@ -122,8 +122,9 @@ export default st => {
   const inTheaters = (st.nowPlaying || []).filter(m => m.poster_path).slice(0, 14);
 
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${hero(featured)}
+      <p class="band intro">What's worth watching, where it's streaming and what's coming next, for movies, TV and games. No account needed.</p>
       ${marvelCountdown()}
       ${shelf("In theaters now", "/theaters", "Find tickets near you", inTheaters.map(m => movieCard(m)))}
       ${shelf("On the games shelf", "/games", `See all ${LIBRARY_SIZE} games`, shelfGames().map(g => gameCard(g, { compact: true })))}

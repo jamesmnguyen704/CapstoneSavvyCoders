@@ -5,7 +5,7 @@
 import html from "html-literal";
 
 export default () => html`
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     <div class="detail" id="detailPage" aria-live="polite"><p class="info-modal-loading">Loading…</p></div>
   </main>
 `;

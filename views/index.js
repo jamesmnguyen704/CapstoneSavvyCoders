@@ -14,4 +14,5 @@ export { default as Tv } from "./tv";
 export { default as Comments } from "./Comments";
 export { default as HotTakes } from "./hotTakes";
 export { default as Detail } from "./detail";
+export { default as Privacy } from "./privacy";
 export { default as ViewNotFound } from "./viewNotFound";

@@ -4,7 +4,7 @@ import html from "html-literal";
 import { pageHead } from "./_ui";
 
 export default () => html`
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     ${pageHead({
       wall: true,
       title: "This page isn't playing",

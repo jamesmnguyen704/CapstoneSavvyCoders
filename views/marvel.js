@@ -67,9 +67,10 @@ function phaseSection(phase, movies) {
       <div class="phase__head">
         ${
           lead
-            ? `<img class="phase__art" src="${TMDB_IMG}/w1280${lead.backdrop_path}"
-                 srcset="${TMDB_IMG}/w780${lead.backdrop_path} 780w, ${TMDB_IMG}/w1280${lead.backdrop_path} 1280w"
-                 sizes="(max-width: 1320px) 100vw, 1280px" alt="" loading="lazy" />`
+            ? `<picture>
+                 <source media="(max-width: 900px)" srcset="${TMDB_IMG}/w780${escapeAttr(lead.backdrop_path)}" />
+                 <img class="phase__art" src="${TMDB_IMG}/w1280${escapeAttr(lead.backdrop_path)}" alt="" loading="lazy" />
+               </picture>`
             : ""
         }
         <div class="phase__in">
@@ -123,7 +124,7 @@ function castRow(dd) {
             <button class="cast" type="button" data-person-id="${c.id}">
               ${
                 c.profile_path
-                  ? `<img src="${TMDB_IMG}/w185${c.profile_path}" alt="" loading="lazy" />`
+                  ? `<img src="${TMDB_IMG}/w185${escapeAttr(c.profile_path)}" alt="" loading="lazy" />`
                   : `<span class="cast__blank" aria-hidden="true"></span>`
               }
               <span class="tile__title">${escapeAttr(c.name)}</span>
@@ -149,7 +150,7 @@ function roadToSecretWars(region) {
 
       <div class="pair">
         <article class="panel">
-          <h3 class="panel__title">What Marvel has confirmed</h3>
+          <h3 class="panel__title">Secret Wars: what Marvel has confirmed</h3>
           <dl class="facts">
             <div><dt>Directors</dt><dd>${escapeAttr(sw.directors)}</dd></div>
             <div><dt>Writers</dt><dd>${sw.writers ? escapeAttr(sw.writers) : "Not announced"}</dd></div>
@@ -161,8 +162,8 @@ function roadToSecretWars(region) {
         </article>
 
         <article class="panel panel--open">
-          <h3 class="panel__title">From the comics only</h3>
-          <p class="sec-note">Comic history. None of this is confirmed for the film.</p>
+          <h3 class="panel__title">Secret Wars in the comics</h3>
+          <p class="sec-note">None of this is confirmed for the film.</p>
           <dl class="facts facts--stack">
             ${sw.comicCanon.map(([k, v]) => `<div><dt>${escapeAttr(k)}</dt><dd>${escapeAttr(v)}</dd></div>`).join("")}
           </dl>
@@ -202,9 +203,9 @@ function doomsdayHero(dd, region) {
       <div class="hero__reel" data-slideshow aria-hidden="true">
         ${stills
           .map(
-            (path, i) =>
-              `<img class="hero__art doom-hero-slide${i === 0 ? " is-active" : ""}" src="${TMDB_IMG}/w1280${path}"
-                 srcset="${TMDB_IMG}/w780${path} 780w, ${TMDB_IMG}/w1280${path} 1280w" sizes="100vw" alt=""
+            (still, i) =>
+              `<img class="hero__art doom-hero-slide${i === 0 ? " is-active" : ""}" src="${TMDB_IMG}/w1280${escapeAttr(still)}"
+                 srcset="${TMDB_IMG}/w780${escapeAttr(still)} 780w, ${TMDB_IMG}/w1280${escapeAttr(still)} 1280w" sizes="100vw" alt=""
                  ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />`
           )
           .join("")}
@@ -231,7 +232,7 @@ export default state => {
   const dd = state.doomsday || movies.find(m => m && m.id === DOOMSDAY_ID) || null;
 
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${doomsdayHero(dd, region)}
       ${roadToSecretWars(region)}
       ${dd ? castRow(dd) : ""}

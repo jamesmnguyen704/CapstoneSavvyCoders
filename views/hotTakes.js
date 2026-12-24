@@ -20,7 +20,7 @@ function thread(t, i) {
         <span class="thread__rank num">${i + 1}</span>
         ${
           t.posterPath
-            ? `<img class="thread__pic" src="https://image.tmdb.org/t/p/w154${t.posterPath}" alt="" loading="lazy" />`
+            ? `<img class="thread__pic" src="https://image.tmdb.org/t/p/w154${esc(t.posterPath)}" alt="" loading="lazy" />`
             : `<span class="thread__pic is-missing" aria-hidden="true"></span>`
         }
         <span class="thread__text">
@@ -54,7 +54,7 @@ export default state => {
   const threads = Array.isArray(state.threads) ? state.threads : [];
   const audience = state.audience === "character" ? "character" : "human";
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${pageHead({
         title: "Hot Takes",
         note:

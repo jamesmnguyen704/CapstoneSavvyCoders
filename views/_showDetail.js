@@ -19,9 +19,9 @@ export function showDetail(show, { heading = "h2" } = {}) {
   const rating = typeof show.vote_average === "number" && show.vote_average > 0 ? show.vote_average.toFixed(1) : "";
   const sub = heading === "h1" ? "h2" : "h3";
   return `
-    ${show.backdrop_path ? `<div class="info-backdrop" style="background-image: url('${TMDB}/w1280${show.backdrop_path}')"></div>` : `<div class="info-backdrop"></div>`}
+    ${show.backdrop_path ? `<div class="info-backdrop" style="background-image: url('${TMDB}/w1280${esc(show.backdrop_path)}')"></div>` : `<div class="info-backdrop"></div>`}
     <div class="info-content">
-      <div class="info-poster">${show.poster_path ? `<img src="${TMDB}/w500${show.poster_path}" alt="" />` : ""}</div>
+      <div class="info-poster">${show.poster_path ? `<img src="${TMDB}/w500${esc(show.poster_path)}" alt="" />` : ""}</div>
       <div class="info-main">
         <${heading} class="info-title">${esc(show.name)}</${heading}>
         ${show.tagline ? `<p class="info-tagline">${esc(show.tagline)}</p>` : ""}
@@ -44,7 +44,7 @@ export function showDetail(show, { heading = "h2" } = {}) {
               ? `<div class="info-provider-logos">${show.stream
                   .map(p => `<span class="info-provider" title="${esc(p.name)}">${p.logo ? `<img src="${esc(p.logo)}" alt="${esc(p.name)}" />` : esc(p.name)}</span>`)
                   .join("")}</div>`
-              : `<p class="sec-note">No US streaming service has it right now${show.networks?.length ? `. It airs on ${show.networks.map(n => esc(n.name)).join(", ")}` : ""}.</p>`
+              : `<p class="sec-note">Not on a US streaming service right now.${show.networks?.length ? ` Its original network is ${show.networks.map(n => esc(n.name)).join(", ")}.` : ""}</p>`
           }
         </div>
         ${show.creators?.length ? `<p>Created by ${show.creators.map(c => esc(c.name)).join(", ")}</p>` : ""}
@@ -56,7 +56,7 @@ export function showDetail(show, { heading = "h2" } = {}) {
             .map(
               c => `
           <button type="button" class="info-cast-card" data-person-id="${c.id}">
-            ${c.profile_path ? `<img src="${TMDB}/w185${c.profile_path}" alt="" loading="lazy" />` : `<span class="info-cast-placeholder" aria-hidden="true"></span>`}
+            ${c.profile_path ? `<img src="${TMDB}/w185${esc(c.profile_path)}" alt="" loading="lazy" />` : `<span class="info-cast-placeholder" aria-hidden="true"></span>`}
             <span class="info-cast-name">${esc(c.name)}</span>
             <span class="info-cast-character">${esc(c.character || "")}</span>
           </button>`

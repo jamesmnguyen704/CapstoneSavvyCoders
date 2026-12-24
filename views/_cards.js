@@ -42,7 +42,7 @@ export function availabilityIcon(movie) {
     return `<i class="fa-solid fa-film card-avail-icon" title="${escapeAttr(a.label || "Playing in theaters")}" aria-hidden="true"></i>`;
   }
   if (a.logo) {
-    return `<img class="card-avail-logo" src="${a.logo}" alt="${escapeAttr(a.provider || a.label || "")}" loading="lazy" />`;
+    return `<img class="card-avail-logo" src="${escapeAttr(a.logo)}" alt="${escapeAttr(a.provider || a.label || "")}" loading="lazy" />`;
   }
   return "";
 }
@@ -55,7 +55,7 @@ export function availabilityIcon(movie) {
 // the title instead of over the poster, so it doesn't collide with the
 // trailer button now sitting bottom-left of the poster.
 export function movieCard(movie, { meta, trailer = true, extra = "" } = {}) {
-  const poster = movie.poster_path;
+  const poster = movie.poster_path ? escapeAttr(movie.poster_path) : null;
   const commentCount = typeof movie.commentCount === "number" ? movie.commentCount : 0;
   const title = escapeAttr(movie.title);
   const under = meta === undefined ? (movie.release_date || "").slice(0, 4) : meta;
@@ -68,7 +68,7 @@ export function movieCard(movie, { meta, trailer = true, extra = "" } = {}) {
         ${
           poster
             ? `<img src="${TMDB_IMG}/w342${poster}"
-                 srcset="${TMDB_IMG}/w185${poster} 185w, ${TMDB_IMG}/w342${poster} 342w, ${TMDB_IMG}/w500${poster} 500w"
+                 srcset="${TMDB_IMG}/w185${poster} 185w, ${TMDB_IMG}/w342${poster} 342w"
                  sizes="(max-width: 640px) 45vw, 200px" alt="" loading="lazy" />`
             : `<span class="tile__blank" aria-hidden="true">${title}</span>`
         }

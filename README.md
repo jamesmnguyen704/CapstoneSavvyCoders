@@ -37,7 +37,7 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 | 🎟️ **In Theaters** | What's playing nationwide, and ticket links near you once you enter a ZIP. No location is looked up until you do |
 | 📅 **Coming up** | Movies and games on one dated list, with the days left and a button that adds the date to your calendar |
 | 🙈 **Spoiler shield** | Headlines about a film that just opened are left out of the news until you ask for them. On by default, one switch for the whole site |
-| 🎮 **Games** | What's coming next, a 16-feed gaming wire, and a personal library with cover art, plus a row on the home page next to what's in theaters |
+| 🎮 **Games** | What's coming next, a 14-feed gaming wire, and a personal library with cover art, plus a row on the home page next to what's in theaters |
 | 📍 **Where to watch** | A streaming-provider badge (or a theater icon) right on the poster, batched and cached so it doesn't cost a TMDB call per card |
 
 **Track**
@@ -89,7 +89,7 @@ The movie/Marvel news wires above are public and visible to every visitor. Behin
 <img src="docs/screenshots/mobile-home.jpg" alt="Mobile home" width="32%" />
 <img src="docs/screenshots/mobile-games.jpg" alt="Mobile games" width="32%" />
 <br />
-<sub>Verified on 11 devices — iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7, Z Fold 7</sub>
+<sub>Layout checked at the screen sizes of iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7 and Z Fold 7</sub>
 </div>
 
 ---

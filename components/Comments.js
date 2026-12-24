@@ -28,6 +28,13 @@ function timeAgo(dateString) {
 }
 
 export default function Comments(state) {
+  if (state.comments === null) {
+    return `
+      <section class="comments-section">
+        <h2 class="sec-title">Comments</h2>
+        <p class="panel comment-login-prompt">Comments are offline right now. Everything else on the site still works.</p>
+      </section>`;
+  }
   const comments = Array.isArray(state.comments)
     ? [...state.comments].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
     : [];

@@ -21,6 +21,7 @@ import Games from "./games";
 import Theaters from "./theaters";
 import Tv from "./tv";
 import Detail from "./detail";
+import Privacy from "./privacy";
 import HotTakes from "./hotTakes";
 
 // Movies folded into Home as a "Browse All" section (no more standalone
@@ -58,6 +59,7 @@ export {
   Theaters,
   Tv,
   Detail,
+  Privacy,
   HotTakes
 };
 
@@ -79,5 +81,6 @@ export default {
   Theaters,
   Tv,
   Detail,
+  Privacy,
   HotTakes
 };

@@ -219,6 +219,25 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+.skip {
+  position: absolute;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  translate: 0 -150%;
+}
+
+.skip:focus {
+  translate: 0 0.5rem;
+}
+
+main:focus {
+  outline: none;
+}
+
 /* ---- titles and text ---- */
 
 .page-title {
@@ -659,6 +678,7 @@ header:has(> .navbar) {
 }
 
 .search-item {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -963,7 +983,13 @@ header:has(> .navbar) {
   font: 400 clamp(2rem, 4vw, 3rem) / 1 var(--font-title);
 }
 
-/* ---- Home: countdown ---- */
+/* ---- Home: what this is, countdown ---- */
+
+.intro {
+  font-size: clamp(1.25rem, 2.2vw, 1.625rem);
+  line-height: 1.35;
+  text-wrap: balance;
+}
 
 .count-panel {
   display: grid;
@@ -1455,11 +1481,14 @@ a.soon__title:hover {
 
 .wire__text {
   display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
   gap: 0.3rem;
   margin-top: 0.65rem;
 }
 
 .wire__title {
+  overflow-wrap: anywhere;
   display: -webkit-box;
   overflow: hidden;
   font-size: 1.0625rem;
@@ -1964,6 +1993,26 @@ a.soon__title:hover {
 }
 
 @media (max-width: 720px) {
+  /* On a phone the words cover most of the picture, so darken all of it. */
+  .page-head--art::before {
+    background: linear-gradient(
+      to top,
+      #000 0,
+      rgba(0, 0, 0, 0.78) 45%,
+      rgba(0, 0, 0, 0.45) 100%
+    );
+  }
+
+  .hero__slide::before,
+  .hero--solo::before {
+    background: linear-gradient(
+      to top,
+      #000 0,
+      rgba(0, 0, 0, 0.8) 50%,
+      rgba(0, 0, 0, 0.15) 90%
+    );
+  }
+
   .hero__in {
     min-height: 34rem;
     padding-bottom: 7.5rem;
@@ -2061,7 +2110,7 @@ a.soon__title:hover {
 
   .wire__item:not(.wire__item--lead) .wire__story {
     display: grid;
-    grid-template-columns: 7rem 1fr;
+    grid-template-columns: min(7rem, 32%) minmax(0, 1fr);
     align-items: start;
     gap: 0.9rem;
   }
@@ -2084,8 +2133,22 @@ a.soon__title:hover {
   }
 
   .soon__row {
-    grid-template-columns: 3.4rem 1fr auto;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.75rem;
+  }
+
+  .soon__days {
+    flex: none;
+    width: 3.4rem;
+  }
+
+  .soon__text {
+    flex: 1 1 5.5rem;
+  }
+
+  .soon__acts {
+    margin-left: auto;
   }
 
   .soon__pic {

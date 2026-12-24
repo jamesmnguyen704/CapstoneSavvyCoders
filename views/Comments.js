@@ -5,7 +5,7 @@ import CommentsComponent from "../components/Comments";
 import { esc, pageHead } from "./_ui";
 
 export default state => html`
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     ${pageHead({
       title: esc(state.movieTitle || "Comments"),
       note: "What people are saying about it.",

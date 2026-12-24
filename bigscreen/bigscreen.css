@@ -987,3 +987,23 @@ html.bs-active body {
     animation-duration: 1ms !important;
   }
 }
+
+/* ---------- opened on a phone --------------------------------------------- */
+
+.bs-small {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 24px;
+  padding: 32px;
+  background: #000;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.bs-small a {
+  color: #fff;
+  font-weight: 600;
+}

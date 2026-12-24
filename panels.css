@@ -1027,12 +1027,6 @@
     clear: both;
   }
 }
-@media (max-width: 1024px) {
-  .info-content,
-  .person-header {
-    grid-template-columns: 1fr;
-  }
-}
 @media (max-width: 768px) {
   .trailer-content {
     max-width: 98%;
@@ -1198,6 +1192,11 @@ button.info-cast-card {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-bottom: 1.25rem;
+}
+
+.info-providers-link {
+  display: inline-block;
+  margin-top: 0.75rem;
 }
 
 .info-save-btn--saved,

@@ -12,6 +12,8 @@ export default {
   results: [],       // provider-filtered shows, when a service is picked
   totalResults: 0,
   loading: false,
+  failed: false,
+  measuredCount: 0,  // how many of `results` Nielsen measured
   news: [],
   newsLoading: false
 };

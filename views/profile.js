@@ -32,7 +32,7 @@ export default () => {
 
   if (!token || !payload) {
     return html`
-      <main class="page">
+      <main class="page" id="main" tabindex="-1">
         ${pageHead({ wall: true, title: "Profile", note: "You're not logged in." })}
         <section class="band band--narrow">
           <div class="panel panel--center">
@@ -48,7 +48,7 @@ export default () => {
   }
 
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${pageHead({ wall: true, title: esc(payload.username || "Profile"), note: esc(payload.email || "") })}
       <section class="band band--narrow">
         <div class="panel">

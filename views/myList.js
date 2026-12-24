@@ -77,7 +77,7 @@ export default state => {
         </div>`;
 
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${pageHead({ title: "My List", note, wall: posters.length > 4 ? posters : true, tools: `${showAdmin ? tabBar(active) : ""}${pick ? `<div class="btn-row">${pick}</div>` : ""}` })}
       <section class="band">${body}</section>
     </main>

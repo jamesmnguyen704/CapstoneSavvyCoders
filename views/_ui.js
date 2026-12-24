@@ -23,7 +23,8 @@ export const posterUrl = path => `${TMDB}/w342${path}`;
 // `art` is a TMDB backdrop path. `wall` is a row of posters or covers instead:
 // a list of picture addresses, or true to let index.js fill it with this week's
 // trending posters once they arrive.
-export function pageHead({ title, note = "", art = null, wall = null, tools = "" }) {
+export function pageHead({ title, note = "", art: artPath = null, wall = null, tools = "" }) {
+  const art = artPath && esc(artPath);
   const still = art
     ? `<img class="page-head__art" src="${TMDB}/w1280${art}"
          srcset="${TMDB}/w780${art} 780w, ${TMDB}/w1280${art} 1280w" sizes="100vw"

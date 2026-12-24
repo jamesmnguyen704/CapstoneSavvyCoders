@@ -150,7 +150,7 @@ export async function fetchTvShows() {
     return response.data;
   } catch (err) {
     console.error("TV ERROR:", err);
-    return { popular: [], topRated: [], onTheAir: [], providers: [] };
+    return { popular: [], topRated: [], onTheAir: [], providers: [], failed: true };
   }
 }
 
@@ -172,7 +172,7 @@ export async function fetchTvByProvider(provider) {
     return response.data;
   } catch (err) {
     console.error("TV PROVIDER ERROR:", err);
-    return { results: [], total_results: 0 };
+    return { results: [], total_results: 0, failed: true };
   }
 }
 
@@ -184,7 +184,7 @@ export async function fetchTheatersNear(zip) {
     return response.data;
   } catch (err) {
     console.error("THEATERS NEAR ERROR:", err);
-    return { theaters: [], radius: 25 };
+    return { theaters: [], radius: 25, failed: true };
   }
 }
 
@@ -249,7 +249,7 @@ export async function searchMovies(query) {
     return Array.isArray(response.data?.results) ? response.data.results : [];
   } catch (err) {
     console.error("SEARCH ERROR:", err);
-    return [];
+    return null; // couldn't look, which isn't the same as no matches
   }
 }
 
@@ -301,7 +301,7 @@ export async function fetchComments(movieId) {
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
     console.error("FETCH COMMENTS ERROR:", err);
-    return [];
+    return null; // the caller says "offline" rather than "no comments yet"
   }
 }
 

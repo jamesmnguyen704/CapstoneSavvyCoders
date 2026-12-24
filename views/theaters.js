@@ -32,19 +32,18 @@ function tickets(movie) {
 }
 
 function statusLine(state) {
-  if (state.loading) return "Finding theaters…";
-  if (state.error) return "";
+  if (state.loading) return "Setting your ZIP…";
+  if (state.error) return `<span class="auth-msg--error">${esc(state.error)}</span>`;
   if (state.location) {
     const { city, state: st, zip } = state.location;
-    return `<b class="num">${state.results.length}</b> films near ${esc([city, st].filter(Boolean).join(", "))} ${esc(zip)}`;
+    return `Ticket links are set for ${esc([city, st].filter(Boolean).join(", "))} ${esc(zip)}.`;
   }
-  return state.results.length ? `<b class="num">${state.results.length}</b> films in theaters. Add your ZIP for tickets near you.` : "";
+  return state.results.length ? "Add your ZIP to get ticket links near you." : "";
 }
 
 function resultsMarkup(state) {
   if (state.loading) return `<div class="tiles">${skeletonCards(12)}</div>`;
-  if (state.error) return `<p class="empty">${esc(state.error)}</p>`;
-  if (!state.results.length) return `<p class="empty">Couldn't load what's playing. Enter your ZIP code above to try again.</p>`;
+  if (!state.results.length) return `<p class="empty">The film list didn't load. Refresh in a minute to try again.</p>`;
   const sort = state.sort || "popular";
   return `
     <h2 class="sr-only">Now playing</h2>
@@ -52,7 +51,7 @@ function resultsMarkup(state) {
       ${SORTS.map(s => `<button type="button" class="chip${s.key === sort ? " is-on" : ""}" aria-pressed="${s.key === sort}" data-theater-sort="${s.key}">${s.label}</button>`).join("")}
     </div>
     <div class="tiles">${sortFilms(state.results, sort).map(m => movieCard(m, { extra: tickets(m) })).join("")}</div>
-    ${nearby(state.theaters)}`;
+    ${state.nearbyFailed ? `<p class="empty">The list of theaters near you isn't answering right now. The ticket links above still work.</p>` : nearby(state.theaters)}`;
 }
 
 // From OpenStreetMap, which is often too busy to answer. No list, no section.
@@ -82,17 +81,17 @@ export function renderTheaterResults(state) {
 }
 
 export default state => html`
-  <main class="page">
+  <main class="page" id="main" tabindex="-1">
     ${pageHead({
       title: "In Theaters",
-      note: "Enter your ZIP code to jump to Fandango, AMC, Regal or Cinemark with the movie and location already filled in.",
+      note: "What's playing in US theaters. With your ZIP, Fandango opens on the movie, and AMC, Regal and Cinemark open on theaters near you.",
       art: pickArt((state.results || []).slice(0, 8)),
       tools: `
         <form class="inline-form" id="theaterZipForm" novalidate>
           <label class="sr-only" for="theaterZip">ZIP code</label>
           <input id="theaterZip" type="text" inputmode="numeric" pattern="[0-9]{5}" maxlength="5"
             placeholder="ZIP code" value="${esc(state.zip || "")}" autocomplete="postal-code" />
-          <button class="btn btn--main" type="submit">Find theaters</button>
+          <button class="btn btn--main" type="submit">Get ticket links</button>
         </form>
         <p class="page-status" id="theaterStatus" aria-live="polite">${statusLine(state)}</p>`
     })}

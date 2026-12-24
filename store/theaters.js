@@ -12,5 +12,6 @@ export default {
   results: [],
   sort: "popular", // popular | rated | newest
   loading: false,
-  error: ""
+  error: "",
+  nearbyFailed: false // the theater lookup didn't answer
 };

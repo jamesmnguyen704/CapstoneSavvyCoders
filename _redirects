@@ -9,6 +9,7 @@
 /comments/*      /index.html   200
 /movie/*         /index.html   200
 /show/*          /index.html   200
+/privacy         /index.html   200
 /login           /index.html   200
 /signup          /index.html   200
 /profile         /index.html   200

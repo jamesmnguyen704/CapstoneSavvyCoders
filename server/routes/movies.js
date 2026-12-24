@@ -30,6 +30,7 @@ router.use(
 
 // ⭐ my marvel movies yayyyyy — MUST BE AT TOP ⭐
 import getMCUMovies from "../controllers/curated/marvel.js";
+import { availabilityOf } from "../services/availability.js";
 router.get("/marvel", getMCUMovies);
 
 // Avengers: Doomsday — the Marvel page's headline event. Detail, the full
@@ -437,6 +438,20 @@ function ticketLinks(title, { zip, city, state }) {
   ];
 }
 
+// US subscription services carrying a movie. An empty list when the lookup
+// fails: the label is a nice-to-have and the card renders fine without it.
+async function subscriptionsFor(id) {
+  try {
+    const wp = await axios.get(
+      `https://api.themoviedb.org/3/movie/${id}/watch/providers?api_key=${process.env.TMDB_API_KEY}`,
+      { timeout: 8000 }
+    );
+    return wp.data?.results?.US?.flatrate || [];
+  } catch {
+    return [];
+  }
+}
+
 // trending, now playing, popular, videos
 router.get("/trending", async (req, res) => {
   const key = process.env.TMDB_API_KEY;
@@ -460,34 +475,8 @@ router.get("/trending", async (req, res) => {
     const hero = results.slice(0, 5);
     await Promise.all(
       hero.map(async movie => {
-        if (inTheaters.has(movie.id)) {
-          movie.availability = { type: "theaters", label: "Playing in theaters" };
-          return;
-        }
-        try {
-          const wp = await axios.get(
-            `https://api.themoviedb.org/3/movie/${movie.id}/watch/providers?api_key=${key}`,
-            { timeout: 8000 }
-          );
-          const flatrate = wp.data?.results?.US?.flatrate || [];
-          if (flatrate.length) {
-            // Prefer the shortest name — TMDB lists "Netflix" alongside
-            // resold variants like "Netflix Standard with Ads".
-            const best = [...flatrate].sort(
-              (a, b) => a.provider_name.length - b.provider_name.length
-            )[0];
-            movie.availability = {
-              type: "streaming",
-              provider: best.provider_name,
-              label: `Now streaming on ${best.provider_name}`,
-              logo: best.logo_path
-                ? `https://image.tmdb.org/t/p/w45${best.logo_path}`
-                : null
-            };
-          }
-        } catch {
-          /* availability is a nice-to-have; the hero renders fine without it */
-        }
+        const found = availabilityOf(inTheaters.has(movie.id), await subscriptionsFor(movie.id));
+        if (found) movie.availability = found;
       })
     );
 
@@ -548,33 +537,7 @@ router.post("/meta/availability", async (req, res) => {
 
       await Promise.all(
         uncached.map(async id => {
-          let availability = null;
-          if (inTheaters.has(id)) {
-            availability = { type: "theaters", label: "Playing in theaters" };
-          } else {
-            try {
-              const wp = await axios.get(
-                `https://api.themoviedb.org/3/movie/${id}/watch/providers?api_key=${key}`,
-                { timeout: 8000 }
-              );
-              const flatrate = wp.data?.results?.US?.flatrate || [];
-              if (flatrate.length) {
-                const best = [...flatrate].sort(
-                  (a, b) => a.provider_name.length - b.provider_name.length
-                )[0];
-                availability = {
-                  type: "streaming",
-                  provider: best.provider_name,
-                  label: `Now streaming on ${best.provider_name}`,
-                  logo: best.logo_path
-                    ? `https://image.tmdb.org/t/p/w45${best.logo_path}`
-                    : null
-                };
-              }
-            } catch {
-              /* availability is a nice-to-have; the card renders fine without it */
-            }
-          }
+          const availability = availabilityOf(inTheaters.has(id), await subscriptionsFor(id));
           setCached(`availability:${id}`, availability, AVAILABILITY_TTL_MS);
           if (availability) result[id] = availability;
         })
@@ -635,6 +598,8 @@ router.get("/:id/details", requireNumericId(), async (req, res) => {
   try {
     // `append_to_response` folds keywords / reviews / release_dates into the
     // same request, so the extra panels cost no additional round trips.
+    // /recommendations, not /similar: the latter matches on keywords and
+    // turned up unrelated films nobody has heard of.
     const [detail, credits, similar, providers] = await Promise.all([
       axios.get(
         `https://api.themoviedb.org/3/movie/${movieId}?api_key=${key}&language=en-US` +
@@ -644,7 +609,7 @@ router.get("/:id/details", requireNumericId(), async (req, res) => {
         `https://api.themoviedb.org/3/movie/${movieId}/credits?api_key=${key}&language=en-US`
       ),
       axios.get(
-        `https://api.themoviedb.org/3/movie/${movieId}/similar?api_key=${key}&language=en-US`
+        `https://api.themoviedb.org/3/movie/${movieId}/recommendations?api_key=${key}&language=en-US`
       ),
       axios.get(
         `https://api.themoviedb.org/3/movie/${movieId}/watch/providers?api_key=${key}`

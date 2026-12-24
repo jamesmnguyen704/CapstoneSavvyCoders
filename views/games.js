@@ -344,7 +344,7 @@ export default state => {
   const { shown, hidden } = visibleGames(state);
 
   return html`
-    <main class="page">
+    <main class="page" id="main" tabindex="-1">
       ${pageHead({
         title: "Games",
         note: `What's coming, what's being written about it, and the ${GAMES.length} games on James's own shelf.`,

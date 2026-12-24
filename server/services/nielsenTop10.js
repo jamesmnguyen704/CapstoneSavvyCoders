@@ -120,6 +120,15 @@ function parseStreamingTables(html) {
   return [...byTitle.values()];
 }
 
+// Titles come from several charts, each with its own #1, so their ranks can't be
+// mixed: a service's list used to read #1, #2, #2, #3. Minutes watched mean the
+// same thing in every chart, so rank by those within the service.
+export function rankByMinutes(list) {
+  list.sort((a, b) => (b.minutes || 0) - (a.minutes || 0) || a.rank - b.rank);
+  list.forEach((entry, i) => (entry.rank = i + 1));
+  return list;
+}
+
 let cache = { at: 0, byProviderId: new Map() };
 const CACHE_TTL = 6 * 60 * 60 * 1000; // Nielsen republishes this weekly; 6h is plenty fresh.
 
@@ -143,7 +152,7 @@ async function loadNielsenData() {
       byProviderId.get(id).push({ title: entry.title, rank: entry.rank, minutes: entry.minutes });
     }
   }
-  for (const list of byProviderId.values()) list.sort((a, b) => a.rank - b.rank);
+  for (const list of byProviderId.values()) rankByMinutes(list);
 
   cache = { at: Date.now(), byProviderId };
   return byProviderId;

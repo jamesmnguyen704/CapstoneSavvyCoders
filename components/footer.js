@@ -10,6 +10,7 @@ export default () => html`
         <a href="/" data-navigo>Movies</a>
         ${navItemsData.map(i => `<a href="${i.url}" data-navigo>${i.text}</a>`).join("")}
         <a href="/big-screen" data-navigo>Big Screen for TV</a>
+        <a href="/privacy" data-navigo>Privacy</a>
       </nav>
       <p>
         This product uses the TMDB API but is not endorsed or certified by

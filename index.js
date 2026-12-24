@@ -49,10 +49,10 @@ import { renderTheaterResults } from "./views/theaters";
 import { renderTvShows } from "./views/tv";
 import { skeletonCards } from "./views/_cards";
 import { handleWireClick } from "./views/_wire";
-import { posterUrl, wallPictures } from "./views/_ui";
+import { esc, posterUrl, wallPictures } from "./views/_ui";
 import { showDetail } from "./views/_showDetail";
 import { setSpoilersHidden } from "./services/spoilers";
-import { toIcs } from "./services/calendar";
+import { daysUntil, toIcs } from "./services/calendar";
 import { watchForSlowServer } from "./services/wake";
 import {
   listWatchlist,
@@ -82,7 +82,14 @@ window.addEventListener("popstate", () => (wentBack = true));
 
 function placeScroll() {
   const path = window.location.pathname;
-  if (path !== shownPath) window.scrollTo(0, wentBack ? scrollOf.get(path) || 0 : 0);
+  // Each page is its own address to search engines, not a copy of Home.
+  const canonical = document.querySelector("link[rel=canonical]");
+  if (canonical) canonical.href = `${new URL(canonical.href).origin}${path}`;
+  if (path !== shownPath) {
+    window.scrollTo(0, wentBack ? scrollOf.get(path) || 0 : 0);
+    // Keyboard and screen reader users start at the new page, not at nothing.
+    if (shownPath) document.querySelector("main")?.focus({ preventScroll: true });
+  }
   shownPath = path;
   wentBack = false;
 }
@@ -248,6 +255,7 @@ async function render(st = state.Home) {
   const mainContent = await Main(st);
 
   document.querySelector("#root").innerHTML = `
+    <a class="skip" href="#main">Skip to the page</a>
     ${Header(st)}
     ${mainContent}
     ${Footer(st)}
@@ -262,8 +270,7 @@ async function render(st = state.Home) {
   // auth handlers (need to reattach after each render)
   attachAuthHandlers();
   attachLogout();
-  attachMobileMenu();
-  attachSearchToggle();
+  attachTopBar();
   attachCommentHandlers();
   attachScrollAwareNav();
   attachSearchHandlers();
@@ -531,8 +538,7 @@ function paintRouteSkeleton(st) {
 
   // Only the chrome is interactive while loading — nav, menu, search.
   router.updatePageLinks();
-  attachMobileMenu();
-  attachSearchToggle();
+  attachTopBar();
   attachScrollAwareNav();
   attachSearchHandlers();
 }
@@ -700,50 +706,48 @@ function attachAuthHandlers() {
   attachLoginHandler();
 }
 
-// Mobile nav: toggle the links drawer from the hamburger, and close it
-// when the user taps a link or anywhere outside.
-function attachMobileMenu() {
-  const btn = document.querySelector("#menu-icon");
-  const links = document.querySelector("#nav-links");
-  if (!btn || !links) return;
+// The top bar's menu and search panel. The bar is rebuilt on every page, so
+// these listen on the document, once.
+function setPanel(btnId, panelId, open) {
+  const btn = document.querySelector(btnId);
+  const panel = document.querySelector(panelId);
+  if (!btn || !panel) return;
+  panel.classList.toggle("open", open);
+  btn.setAttribute("aria-expanded", String(open));
+}
 
-  const close = () => {
-    links.classList.remove("open");
-    btn.setAttribute("aria-expanded", "false");
-  };
-
-  btn.addEventListener("click", e => {
-    e.stopPropagation();
-    const isOpen = links.classList.toggle("open");
-    btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
-  });
-
-  links.addEventListener("click", e => {
-    if (e.target.closest("a")) close();
-  });
+function attachTopBar() {
+  if (document.__topBarBound) return;
+  document.__topBarBound = true;
+  const isOpen = id => Boolean(document.querySelector(`${id}.open`));
 
   document.addEventListener("click", e => {
-    if (!links.classList.contains("open")) return;
-    if (e.target.closest("#nav-links") || e.target.closest("#menu-icon")) return;
-    close();
+    if (e.target.closest("#menu-icon")) {
+      const open = !isOpen("#nav-links");
+      setPanel("#searchToggle", "#navSearchBox", false);
+      setPanel("#menu-icon", "#nav-links", open);
+    } else if (e.target.closest("#searchToggle")) {
+      const open = !isOpen("#navSearchBox");
+      setPanel("#menu-icon", "#nav-links", false);
+      setPanel("#searchToggle", "#navSearchBox", open);
+      if (open) document.querySelector("#navSearch").focus();
+    } else if (!e.target.closest("#nav-links") || e.target.closest("a")) {
+      setPanel("#menu-icon", "#nav-links", false);
+    }
+    if (!e.target.closest(".nav-search")) closeSearch();
   });
 
   document.addEventListener("keydown", e => {
-    if (e.key !== "Escape" || !links.classList.contains("open")) return;
-    close();
-    btn.focus();
-  });
-}
-
-// Phones: the search box opens under the bar from its own button.
-function attachSearchToggle() {
-  const btn = document.querySelector("#searchToggle");
-  const box = document.querySelector("#navSearchBox");
-  if (!btn || !box) return;
-  btn.addEventListener("click", () => {
-    const open = box.classList.toggle("open");
-    btn.setAttribute("aria-expanded", String(open));
-    if (open) box.querySelector("input").focus();
+    if (e.key === "Escape" && isOpen("#nav-links")) {
+      setPanel("#menu-icon", "#nav-links", false);
+      document.querySelector("#menu-icon").focus();
+    }
+    // "/" jumps to search from anywhere that isn't a text box.
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.target.closest?.("input, textarea, select")) {
+      e.preventDefault();
+      setPanel("#searchToggle", "#navSearchBox", true);
+      document.querySelector("#navSearch")?.focus();
+    }
   });
 }
 
@@ -824,32 +828,16 @@ function attachCommentHandlers() {
 // Scroll-aware nav: adds .scrolled when page is scrolled past threshold.
 // Also drives the top progress bar + back-to-top visibility.
 function attachScrollAwareNav() {
-  const nav = document.querySelector(".navbar");
-  if (!nav || nav.__scrollBound) return;
-  nav.__scrollBound = true;
-
   ensureChrome();
-
-  const progress = document.querySelector("#scrollProgress");
-  const backToTop = document.querySelector("#backToTop");
-
   const onScroll = () => {
     const y = window.scrollY;
-    if (y > 24) nav.classList.add("scrolled");
-    else nav.classList.remove("scrolled");
-
-    if (progress) {
-      const h = document.documentElement.scrollHeight - window.innerHeight;
-      const pct = h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0;
-      progress.style.width = `${pct}%`;
-    }
-
-    if (backToTop) {
-      if (y > 600) backToTop.classList.add("visible");
-      else backToTop.classList.remove("visible");
-    }
+    const h = document.documentElement.scrollHeight - window.innerHeight;
+    document.querySelector("#scrollProgress").style.width = `${h > 0 ? Math.min(100, Math.max(0, (y / h) * 100)) : 0}%`;
+    document.querySelector("#backToTop").classList.toggle("visible", y > 600);
   };
   onScroll();
+  if (document.__scrollBound) return;
+  document.__scrollBound = true;
   window.addEventListener("scroll", onScroll, { passive: true });
 }
 
@@ -1186,7 +1174,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
     <button type="button" class="info-cast-card" data-person-id="${c.id}">
       ${
         c.profile_path
-          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="" loading="lazy" />`
+          ? `<img src="https://image.tmdb.org/t/p/w185${escapeHtml(c.profile_path)}" alt="" loading="lazy" />`
           : `<span class="info-cast-placeholder" aria-hidden="true"></span>`
       }
       <span class="info-cast-name">${escapeHtml(c.name)}</span>
@@ -1204,7 +1192,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
     <button type="button" class="info-cast-card" data-person-id="${c.id}">
       ${
         c.profile_path
-          ? `<img src="https://image.tmdb.org/t/p/w185${c.profile_path}" alt="" loading="lazy" />`
+          ? `<img src="https://image.tmdb.org/t/p/w185${escapeHtml(c.profile_path)}" alt="" loading="lazy" />`
           : `<span class="info-cast-placeholder" aria-hidden="true"></span>`
       }
       <span class="info-cast-name">${escapeHtml(c.name)}</span>
@@ -1296,8 +1284,8 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
           ? m.vote_average.toFixed(1)
           : null;
       const art = m.backdrop_path
-        ? `https://image.tmdb.org/t/p/w500${m.backdrop_path}`
-        : `https://image.tmdb.org/t/p/w500${m.poster_path}`;
+        ? `https://image.tmdb.org/t/p/w500${escapeHtml(m.backdrop_path)}`
+        : `https://image.tmdb.org/t/p/w500${escapeHtml(m.poster_path)}`;
       return `
     <button class="info-similar-card" data-movie-id="${m.id}" type="button" aria-label="More info on ${escapeHtml(m.title)}">
       <span class="info-similar-art">
@@ -1320,14 +1308,14 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
   body.innerHTML = `
     ${
       data.backdrop_path
-        ? `<div class="info-backdrop" style="background-image: url('https://image.tmdb.org/t/p/w1280${data.backdrop_path}')"></div>`
+        ? `<div class="info-backdrop" style="background-image: url('https://image.tmdb.org/t/p/w1280${escapeHtml(data.backdrop_path)}')"></div>`
         : `<div class="info-backdrop info-backdrop--placeholder"></div>`
     }
     <div class="info-content">
       <div class="info-poster">
         ${
           data.poster_path
-            ? `<img src="https://image.tmdb.org/t/p/w500${data.poster_path}" alt="${escapeHtml(data.title)} Poster" />`
+            ? `<img src="https://image.tmdb.org/t/p/w500${escapeHtml(data.poster_path)}" alt="${escapeHtml(data.title)} Poster" />`
             : ""
         }
       </div>
@@ -1386,8 +1374,8 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
             data.homepage || data.imdb_id
               ? `<a class="btn" href="${
                   data.imdb_id
-                    ? `https://www.imdb.com/title/${data.imdb_id}`
-                    : data.homepage
+                    ? `https://www.imdb.com/title/${escapeHtml(data.imdb_id)}`
+                    : escapeHtml(data.homepage)
                 }" target="_blank" rel="noopener noreferrer">
                   <i class="fa-brands fa-imdb" aria-hidden="true"></i> More on IMDb
                 </a>`
@@ -1399,6 +1387,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
         <div class="info-providers">
           <${sub}>Where to watch</${sub}>
           ${providersHtml || `<p class="sec-note">Not on a US streaming or rental service yet.</p>`}
+          ${providersHtml && providers.link ? `<a class="link info-providers-link" href="${escapeHtml(providers.link)}" target="_blank" rel="noopener noreferrer">See prices and links</a>` : ""}
         </div>
 
         <!-- Cinemetrics' own community score + a signed-in user's personal
@@ -1741,7 +1730,40 @@ function attachCommentButtonHandler() {
 // -------- Search (debounced live dropdown) --------
 let searchDebounceId = null;
 let searchActiveIndex = -1;
-let searchResults = [];
+
+function closeSearch() {
+  const input = document.querySelector("#navSearch");
+  const list = document.querySelector("#navSearchResults");
+  if (!input || !list) return;
+  clearTimeout(searchDebounceId);
+  list.classList.remove("open");
+  input.setAttribute("aria-expanded", "false");
+  input.removeAttribute("aria-activedescendant");
+  searchActiveIndex = -1;
+}
+
+function searchOptions(items) {
+  if (items === null) return `<p class="search-empty">Search isn't answering right now. Try again in a minute.</p>`;
+  if (!items.length) return `<p class="search-empty">No movies match that. Check the spelling.</p>`;
+  return items
+    .map(
+      (m, i) => `
+      <a class="search-item" role="option" aria-selected="false" id="search-option-${i}" tabindex="-1" href="/movie/${Number(m.id)}" data-id="${Number(m.id)}">
+        ${
+          m.poster_path
+            ? `<img src="https://image.tmdb.org/t/p/w92${esc(m.poster_path)}" alt="" loading="lazy" />`
+            : `<span class="search-thumb is-missing"></span>`
+        }
+        <span class="search-item-body">
+          <span class="search-item-title">${esc(m.title)}</span>
+          <span class="search-item-meta">${esc((m.release_date || "").slice(0, 4))} ${
+            typeof m.vote_average === "number" && m.vote_average > 0 ? `<b class="num">${m.vote_average.toFixed(1)}</b>` : ""
+          }</span>
+        </span>
+      </a>`
+    )
+    .join("");
+}
 
 function attachSearchHandlers() {
   const input = document.querySelector("#navSearch");
@@ -1749,101 +1771,60 @@ function attachSearchHandlers() {
   if (!input || !dropdown || input.__searchBound) return;
   input.__searchBound = true;
 
-  const closeDropdown = () => {
-    dropdown.classList.remove("open");
-    input.setAttribute("aria-expanded", "false");
-    searchActiveIndex = -1;
-  };
-
-  const renderResults = items => {
-    if (!items.length) {
-      dropdown.innerHTML = `<div class="search-empty">No movies match that. Check the spelling.</div>`;
-      return;
-    }
-    dropdown.innerHTML = items
-      .map(
-        (m, i) => `
-        <button class="search-item" role="option" data-idx="${i}" data-id="${m.id}" type="button">
-          ${
-            m.poster_path
-              ? `<img src="https://image.tmdb.org/t/p/w92${m.poster_path}" alt="" loading="lazy" />`
-              : `<span class="search-thumb is-missing"></span>`
-          }
-          <span class="search-item-body">
-            <span class="search-item-title">${(m.title || "").replace(/</g, "&lt;")}</span>
-            <span class="search-item-meta">${(m.release_date || "").slice(0, 4)} ${
-          typeof m.vote_average === "number" && m.vote_average > 0
-            ? `<b class="num">${m.vote_average.toFixed(1)}</b>`
-            : ""
-        }</span>
-          </span>
-        </button>
-      `
-      )
-      .join("");
+  const pick = option => {
+    closeSearch();
+    input.value = "";
+    setPanel("#searchToggle", "#navSearchBox", false);
+    openInfoModal(option.dataset.id);
   };
 
   input.addEventListener("input", () => {
     const q = input.value.trim();
     clearTimeout(searchDebounceId);
     if (q.length < 2) {
-      closeDropdown();
-      searchResults = [];
+      closeSearch();
       return;
     }
-    dropdown.innerHTML = `<div class="search-empty">Searching…</div>`;
+    dropdown.innerHTML = `<p class="search-empty">Searching…</p>`;
     dropdown.classList.add("open");
     input.setAttribute("aria-expanded", "true");
     searchDebounceId = setTimeout(async () => {
-      const results = await searchMovies(q);
-      searchResults = results;
-      renderResults(results);
+      const found = await searchMovies(q);
+      if (input.value.trim() !== q) return; // a newer search is on its way
+      searchActiveIndex = -1;
+      dropdown.innerHTML = searchOptions(found);
     }, 260);
   });
 
   input.addEventListener("keydown", e => {
     if (!dropdown.classList.contains("open")) return;
-    const items = dropdown.querySelectorAll(".search-item");
-    if (e.key === "ArrowDown") {
+    const items = [...dropdown.querySelectorAll(".search-item")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
-      searchActiveIndex = Math.min(items.length - 1, searchActiveIndex + 1);
-      items.forEach((el, i) => el.classList.toggle("active", i === searchActiveIndex));
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      searchActiveIndex = Math.max(0, searchActiveIndex - 1);
-      items.forEach((el, i) => el.classList.toggle("active", i === searchActiveIndex));
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      searchActiveIndex = Math.max(0, Math.min(items.length - 1, searchActiveIndex + step));
+      items.forEach((el, i) => {
+        el.classList.toggle("active", i === searchActiveIndex);
+        el.setAttribute("aria-selected", String(i === searchActiveIndex));
+      });
+      const active = items[searchActiveIndex];
+      if (!active) return;
+      input.setAttribute("aria-activedescendant", active.id);
+      active.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") {
       e.preventDefault();
-      const pick = searchActiveIndex >= 0 ? items[searchActiveIndex] : items[0];
-      if (pick) {
-        openInfoModal(pick.dataset.id);
-        closeDropdown();
-        input.value = "";
-      }
+      const option = items[Math.max(0, searchActiveIndex)];
+      if (option) pick(option);
     } else if (e.key === "Escape") {
-      closeDropdown();
+      closeSearch();
     }
   });
 
   dropdown.addEventListener("click", e => {
-    const btn = e.target.closest(".search-item");
-    if (!btn) return;
-    openInfoModal(btn.dataset.id);
-    closeDropdown();
-    input.value = "";
-  });
-
-  document.addEventListener("click", e => {
-    if (!e.target.closest(".nav-search")) closeDropdown();
-  });
-
-  // Global "/" shortcut focuses search (classic streaming UX).
-  document.addEventListener("keydown", e => {
-    if (e.key !== "/" || e.ctrlKey || e.metaKey) return;
-    const tag = document.activeElement?.tagName?.toLowerCase();
-    if (tag === "input" || tag === "textarea") return;
+    const option = e.target.closest(".search-item");
+    if (!option || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    input.focus();
+    pick(option);
   });
 }
 
@@ -2026,6 +2007,7 @@ function attachTvHandlers() {
 
     if (provider === "all") {
       state.Tv.loading = false;
+      state.Tv.failed = !state.Tv.popular.length;
       renderTvShows(state.Tv);
       return;
     }
@@ -2034,7 +2016,10 @@ function attachTvHandlers() {
     renderTvShows(state.Tv);
     const data = await fetchTvByProvider(provider);
     state.Tv.loading = false;
+    if (state.Tv.provider !== provider) return; // another service was picked since
     state.Tv.results = data.results || [];
+    state.Tv.measuredCount = data.measuredCount || 0;
+    state.Tv.failed = Boolean(data.failed);
     state.Tv.totalResults = data.total_results || 0;
     renderTvShows(state.Tv);
   });
@@ -2042,6 +2027,12 @@ function attachTvHandlers() {
 
 // -------- In Theaters (ZIP lookup) --------
 const ZIP_STORAGE_KEY = "cinemetrics:zip";
+
+// TMDB lists films with preview nights as playing now, days before they open.
+// Those belong under "Coming up", not in both places at once.
+function alreadyOut(films) {
+  return (films || []).filter(m => m.poster_path && !(daysUntil(m.release_date) > 0));
+}
 
 function paintTheaters() {
   renderTheaterResults(state.Theaters);
@@ -2057,17 +2048,15 @@ async function loadTheaters(zip) {
   const data = await fetchInTheaters(zip);
   state.Theaters.loading = false;
   if (data.error) {
+    // The films stay on screen: a mistyped ZIP says nothing about them.
     state.Theaters.error = `${data.error}.`;
-    state.Theaters.results = [];
-    state.Theaters.theaters = [];
-    state.Theaters.location = null;
     paintTheaters();
     return;
   }
 
   state.Theaters.error = "";
   state.Theaters.location = data.location;
-  state.Theaters.results = data.results || [];
+  state.Theaters.results = alreadyOut(data.results);
   state.Theaters.radius = data.radius || 25;
   try {
     localStorage.setItem(ZIP_STORAGE_KEY, zip);
@@ -2076,12 +2065,14 @@ async function loadTheaters(zip) {
   }
   // Movies first…
   state.Theaters.theaters = [];
+  state.Theaters.nearbyFailed = false;
   paintTheaters();
 
   // …then the theater rail fills in when OpenStreetMap answers.
   const near = await fetchTheatersNear(zip);
+  if (state.Theaters.zip !== zip) return;
   state.Theaters.theaters = near.theaters || [];
-  state.Theaters.radius = near.radius || state.Theaters.radius;
+  state.Theaters.nearbyFailed = Boolean(near.failed);
   paintTheaters();
 }
 
@@ -2095,8 +2086,6 @@ function attachTheaterHandlers() {
     const zip = (form.querySelector("#theaterZip")?.value || "").trim();
     if (!/^\d{5}$/.test(zip)) {
       state.Theaters.error = "Enter a 5-digit US ZIP code.";
-      state.Theaters.results = [];
-      state.Theaters.location = null;
       paintTheaters();
       return;
     }
@@ -2206,7 +2195,7 @@ function attachGameAdaptationHandler() {
     btn.disabled = true;
     try {
       const results = await searchMovies(btn.dataset.adaptation);
-      if (results.length) openInfoModal(results[0].id);
+      if (results?.length) openInfoModal(results[0].id);
       else btn.textContent = "No adaptation found";
     } catch {
       btn.textContent = "Lookup failed";
@@ -2301,7 +2290,7 @@ async function showPersonDetails(personId) {
           : null;
       return `
         <div class="person-credit-card" data-movie-id="${c.id}" role="button" tabindex="0">
-          <img src="https://image.tmdb.org/t/p/w300${c.poster_path}" alt="${escapeHtml(c.title)}" loading="lazy" />
+          <img src="https://image.tmdb.org/t/p/w300${escapeHtml(c.poster_path)}" alt="${escapeHtml(c.title)}" loading="lazy" />
           <div class="person-credit-body">
             <span class="person-credit-title">${escapeHtml(c.title)}</span>
             ${c.character ? `<span class="person-credit-character">as ${escapeHtml(c.character)}</span>` : ""}
@@ -2318,7 +2307,7 @@ async function showPersonDetails(personId) {
     <div class="person-header">
       ${
         data.profile_path
-          ? `<img class="person-photo" src="https://image.tmdb.org/t/p/w342${data.profile_path}" alt="${escapeHtml(data.name)}" />`
+          ? `<img class="person-photo" src="https://image.tmdb.org/t/p/w342${escapeHtml(data.profile_path)}" alt="${escapeHtml(data.name)}" />`
           : `<div class="person-photo" aria-hidden="true"></div>`
       }
       <div class="person-meta-block">
@@ -2460,7 +2449,7 @@ router.hooks({
         if (!state.Home.trending.length || !state.Home.nowPlaying.length) {
           const home = await fetchHomeData();
           state.Home.trending = home.trending;
-          state.Home.nowPlaying = home.nowPlaying;
+          state.Home.nowPlaying = alreadyOut(home.nowPlaying);
         }
         if (!state.Movies.results.length) state.Movies.loading = true;
         break;
@@ -2556,8 +2545,11 @@ router.hooks({
           state.Tv.popular = shows.value.popular || [];
           state.Tv.topRated = shows.value.topRated || [];
           state.Tv.onTheAir = shows.value.onTheAir || [];
-          const tvShows = [...state.Tv.popular, ...state.Tv.topRated, ...state.Tv.onTheAir];
-          await Promise.all([attachCommentCounts(tvShows), attachTvAvailability(tvShows)]);
+          state.Tv.failed = Boolean(shows.value.failed);
+          // The service logos arrive after the page does.
+          attachTvAvailability(state.Tv.popular).then(() => {
+            if (state.Tv.provider === "all") renderTvShows(state.Tv);
+          });
         }
         if (news.status === "fulfilled" && news.value) state.Tv.news = news.value;
         break;
@@ -2576,14 +2568,15 @@ router.hooks({
             const data = await fetchInTheaters(state.Theaters.zip);
             state.Theaters.error = data.error ? `${data.error}.` : "";
             state.Theaters.location = data.location;
-            state.Theaters.results = data.results || [];
+            state.Theaters.results = alreadyOut(data.results);
             // Fetched after paint so a slow lookup can't stall the page.
             fetchTheatersNear(state.Theaters.zip).then(near => {
               state.Theaters.theaters = near.theaters || [];
+              state.Theaters.nearbyFailed = Boolean(near.failed);
               paintTheaters();
             });
           } else {
-            state.Theaters.results = (await fetchNowPlaying()).filter(m => m.poster_path);
+            state.Theaters.results = alreadyOut(await fetchNowPlaying());
           }
           await attachCommentCounts(state.Theaters.results);
         }
@@ -2614,6 +2607,7 @@ router
     // About used to be a tab here.
     "/my-list": () =>
       new URLSearchParams(window.location.search).get("tab") === "about" ? router.navigate("/about") : render(state.MyList),
+    "/privacy": () => render(state.Privacy),
     "/movie/:id": ({ data }) => renderDetailPage("movie", data.id),
     "/show/:id": ({ data }) => renderDetailPage("show", data.id),
     "/games": () => render(state.Games),

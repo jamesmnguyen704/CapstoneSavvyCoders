@@ -12,6 +12,39 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## One look on every page + movie links, spoiler shield, dates (2026-12-24, PR #78, branch `feat/site-revamp`)
+
+Contains the tracker below (PR #77), so merging #78 covers both.
+
+- **Goal:** James: "every single page needs to be revamped because they all look
+  weird and don't match", plus new things to see.
+- **How it's built now:** `docs/architecture.md`, "Front end: one look, shared
+  pieces". Why: `docs/decisions.md`, 2026-12-24.
+- **Server code changed too**, so a merge deploys Render as well as Netlify:
+  "Highest rated" needs 500 votes; a film in theaters *and* on a service says
+  both; "If you liked this" uses TMDB recommendations; popular TV is US
+  streamable shows only; Nielsen titles are ranked by minutes; two hardware feeds
+  that weren't about games are gone.
+- **An outside review** by a separate agent that didn't build it found 22
+  problems. Fixed here except the two under "Open".
+- **Tests run:** 37 visitor tasks and 30 rechecks of the review in desktop Chrome
+  (13 pages at 320 to 1920px, nine phone sizes, tablet pop-ups, 200% text, the
+  API blocked, planted code). 27 front-end tests. Server tests that need no
+  database pass, including new ones for the changes above against a stand-in for
+  TMDB.
+- **Not tested:** a real phone or TV remote; Safari or Firefox; anything that
+  needs the database (login, comments, ratings), which is off; the server changes
+  against live TMDB data.
+- **Open:**
+  1. The shared password for the character accounts is readable in
+     `docs/bot-comments-handoff.md` and `server/scripts/bot-comments.js`. Change
+     it before the database comes back, move it to an environment variable, and
+     take it out of both files. Git history keeps the old one.
+  2. A shared movie link previews as the general site. Per-movie previews need a
+     Netlify Edge Function.
+  3. Three games in the library have no cover: Grand Theft Auto VI, Gears of War:
+     E-Day, The Legend of Zelda: Ocarina of Time.
+
 ## Road to Secret Wars tracker + one set of sizes (2026-12-23, branch `feat/road-to-secret-wars`)
 
 - **Goal:** turn the Marvel page's "Road to Secret Wars" into a checklist people
