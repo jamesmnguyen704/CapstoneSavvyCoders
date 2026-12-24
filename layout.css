@@ -1,0 +1,389 @@
+/* ==========================================================================
+   Cinemetrics: one set of sizes for every page, phone to desktop.
+   Loaded last, after marvel-theme.css. Delete its <link> in index.html to
+   switch it off.
+
+   About the !important flags: style.css resets the margin and padding of every
+   <section> with !important, so anything that puts them back has to match it.
+   ========================================================================== */
+
+:root {
+  /* Where every page's content starts and stops: 16px in on a phone, 56px on
+     a laptop, then centred once the screen is wider than 1800px. */
+  --edge: max(clamp(1rem, 4vw, 3.5rem), calc((100vw - 1800px) / 2 + 3.5rem));
+
+  /* Section titles: 24px on a phone up to 36px. Page titles already run 35px
+     to 58px, so the two keep the same relationship on every screen. */
+  --type-section: clamp(1.5rem, 2.64vw, 2.25rem);
+  --type-note: 0.875rem;
+
+  /* One poster size: two across on a phone, about 190px wide on a laptop. */
+  --poster-min: clamp(150px, 13vw, 200px);
+  --poster-gap: clamp(0.85rem, 1.7vw, 1.5rem);
+}
+
+/* ---- Page edges --------------------------------------------------------- */
+.movies-container,
+.releases-container,
+section.marvel-container,
+section.doom-news,
+section.news-page,
+section.tv-page,
+section.theaters-page,
+section.games-page,
+section.hot-takes-page {
+  width: 100%;
+  max-width: none !important;
+  padding-inline: var(--edge) !important;
+}
+
+section.hot-takes-page { padding-block: 2rem 3rem !important; }
+
+.movies-header h1,
+.movies-header p { padding-left: 0; }
+
+.navbar { padding-inline: var(--edge) !important; }
+
+/* It had a red background but no room around the words. */
+.nav-right > a[href="/signup"] {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+}
+
+.hero-content { left: var(--edge) !important; }
+
+.mv-spotlight {
+  align-self: stretch;
+  max-width: none;
+  margin-inline: var(--edge);
+}
+
+section.mv-road {
+  max-width: none;
+  margin-block: 0 !important;
+  padding: clamp(1.5rem, 3.5vw, 3rem) var(--edge) !important;
+}
+
+/* About and My List share one column: the full width of a laptop, centred on
+   anything wider so lines of text don't get too long. */
+section.about,
+section.mylist-page {
+  width: 100%;
+  max-width: calc(1256px + 2 * var(--edge)) !important;
+  margin-inline: auto !important;
+  padding-inline: var(--edge) !important;
+}
+
+section.about { padding-block: 2rem 3rem !important; }
+
+.mylist-page .mylist-tabs,
+.mylist-page .mylist-panel,
+.mylist-page section.about {
+  max-width: none !important;
+  padding-inline: 0 !important;
+}
+
+.mylist-page section.about { padding-top: 1rem !important; }
+
+section.auth-page,
+section.profile-page {
+  width: min(440px, calc(100% - 2 * var(--edge)));
+  margin: 2.5rem auto !important;
+}
+
+/* ---- Titles -------------------------------------------------------------- */
+/* Same size the TV, Theaters and Games pages already use. */
+.hot-takes-page h1 {
+  font-size: clamp(2.2rem, 5vw, 3.6rem);
+  line-height: 1.02;
+}
+
+.about-hero-text h2 {
+  margin-top: 0.25rem;
+  font-size: clamp(1.35rem, 2.1vw, 1.8rem);
+  line-height: 1.15;
+}
+
+.movies-header h1,
+.releases-header h1,
+.news-header h1,
+.marvel-title,
+.tv-row-head,
+.year-title,
+.gnews-head,
+.radar-head,
+.library-head,
+.doom-section-head h2,
+.mv-road-sub {
+  font-size: var(--type-section) !important;
+  line-height: 1.1;
+}
+
+.marvel-title {
+  margin: 0 0 0.75rem !important;
+  color: #fff !important;
+  min-height: 0;
+}
+
+.gnews-head,
+.radar-head,
+.library-head {
+  gap: 0.35rem;
+  letter-spacing: 0.03em;
+  color: var(--cm-text);
+}
+
+.gnews-sub,
+.radar-sub,
+.library-sub,
+.tv-row-count,
+.year-title-sub {
+  font-family: "Inter", Arial, sans-serif;
+  font-size: var(--type-note);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+}
+
+/* ---- Posters ------------------------------------------------------------- */
+.movies-grid,
+.movie-grid,
+.discover-grid,
+.show-grid,
+.theater-grid,
+.games-grid,
+.games-grid--compact,
+.mylist-grid {
+  grid-template-columns: repeat(auto-fill, minmax(var(--poster-min), 1fr)) !important;
+  gap: var(--poster-gap) !important;
+}
+
+.movie-carousel .movie-card { flex-basis: clamp(150px, 14vw, 220px) !important; }
+
+/* Fade the far end only: fading both sides hid the first letters of titles. */
+.movie-carousel {
+  -webkit-mask-image: linear-gradient(to right, #000 96%, transparent);
+  mask-image: linear-gradient(to right, #000 96%, transparent);
+}
+
+/* ---- Banners ------------------------------------------------------------- */
+.doom-hero .marvel-hero-body {
+  margin-inline: var(--edge);
+  max-width: min(640px, calc(100% - 2 * var(--edge)));
+}
+
+.doom-hero-cast { padding-inline: var(--edge); }
+
+/* These sit inside the page edges. At full screen width they ran off the
+   right-hand side. */
+section.marvel-phase-hero {
+  width: 100%;
+  margin: 0 0 1.25rem !important;
+  border-radius: 12px !important;
+}
+
+/* Fill the tile. The trailer button's padding was squeezing each still inside a
+   thick red frame. */
+.marvel-phase-thumb-btn.trailer-btn {
+  padding: 0 !important;
+  background: #111 !important;
+  border-radius: 10px !important;
+}
+
+/* Both buttons in a banner are the same height, with icon and text on one
+   line. */
+.hero-actions .trailer-btn.hero-btn,
+.hero-actions .info-btn.hero-info-btn,
+.marvel-hero-actions .trailer-btn.hero-btn,
+.marvel-hero-actions .info-btn.hero-info-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: auto !important;
+  min-height: 44px !important;
+  padding: 0.5rem 1.25rem !important;
+  border-radius: 6px !important;
+  font-size: 0.95rem !important;
+}
+
+/* The pop-up's buttons, lined up at one size. */
+.info-cta > * {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: auto !important;
+  min-height: 44px !important;
+  margin: 0 !important;
+  padding: 0.5rem 1.1rem !important;
+  font-size: 0.95rem !important;
+}
+
+/* ---- Small leftovers ----------------------------------------------------- */
+/* Showed as an empty grey bar until a filter was used. */
+.discover-count:empty { display: none; }
+
+.back-btn {
+  min-height: 44px;
+  margin-top: 1rem;
+  padding: 0.5rem 1.1rem;
+  border: 1px solid var(--cm-border);
+  border-radius: 6px;
+  background: var(--cm-surface-2);
+  color: var(--cm-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* ---- Touch screens ------------------------------------------------------- */
+@media (pointer: coarse) {
+  /* A 32px circle you can see inside a 44px one you can hit. Before, the play
+     button was 26px wide and 44px tall. */
+  .movie-poster-wrap .info-btn,
+  .theater-info,
+  .card-trailer,
+  .theater-trailer {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    padding: 0 !important;
+    border: 6px solid transparent !important;
+    border-radius: 50% !important;
+    background-clip: padding-box !important;
+    box-shadow: none !important;
+  }
+
+  .movie-poster-wrap .info-btn,
+  .theater-info { top: 0; right: 0; }
+
+  .card-trailer,
+  .theater-trailer { bottom: 0; left: 0; }
+
+  /* style.css sets a 12px floor for text on phones. These were missed. */
+  .card-rating,
+  .theater-rating,
+  .theater-tickets-toggle,
+  .movie-card-date,
+  .doom-cast-name,
+  .doom-cast-role,
+  .doom-news-meta,
+  .doom-kicker,
+  .mv-tag,
+  .hero-kicker,
+  .discover-filter-label,
+  .discover-control > span,
+  .news-kicker,
+  .news-item-source,
+  .news-page time,
+  .game-chip-count,
+  .game-adapt,
+  .radar-status,
+  .radar-news-empty,
+  .rig-count,
+  .gnews-lead-kicker { font-size: 0.75rem !important; }
+}
+
+/* ---- Phones -------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .movies-grid,
+  .movie-grid,
+  .discover-grid,
+  .show-grid,
+  .theater-grid,
+  .games-grid,
+  .games-grid--compact,
+  .mylist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+
+  /* Two and a bit, so it's clear the row scrolls. */
+  .movie-carousel .movie-card { flex-basis: 42vw !important; }
+
+  .hero-actions,
+  .marvel-hero-actions {
+    flex-direction: row !important;
+    gap: 0.6rem !important;
+    width: 100%;
+  }
+
+  .hero-actions .trailer-btn.hero-btn,
+  .hero-actions .info-btn.hero-info-btn,
+  .marvel-hero-actions .trailer-btn.hero-btn,
+  .marvel-hero-actions .info-btn.hero-info-btn {
+    flex: 1 1 0 !important;
+    padding-inline: 0.5rem !important;
+  }
+
+  .marvel-phase-hero .marvel-hero-body {
+    max-width: none;
+    margin-inline: 1rem;
+  }
+
+  /* Room between the buttons and the cast row pinned to the bottom. */
+  section.doom-hero { padding-bottom: 222px !important; }
+
+  .tv-row-head { flex-wrap: wrap; row-gap: 0.25rem; }
+  .tv-row-count { flex: 1 1 100%; }
+
+  /* Genres scroll sideways in one row and the other filters sit two by two.
+     Stacked, they pushed the first movie almost a full screen down. */
+  .discover-chips {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    min-width: 0;
+    margin-inline: calc(var(--edge) * -1);
+    padding-inline: var(--edge);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .discover-chips::-webkit-scrollbar { display: none; }
+  .discover-chip { flex: 0 0 auto; }
+
+  .discover-filter-row--inputs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: end !important;
+  }
+
+  .discover-reset { width: 100%; }
+
+  /* The logo is sized so nothing in the header overlaps it. */
+  .logo { font-size: 1.5rem !important; }
+
+  /* The movie pop-up opened on a poster as tall as the phone, with the title
+     below the fold. Now the poster sits beside the title. */
+  .info-backdrop { height: 230px !important; }
+  .info-content { display: block !important; }
+
+  .info-poster {
+    float: left;
+    width: 112px;
+    margin: 0 0.9rem 0.6rem 0;
+  }
+
+  .info-title { font-size: 1.8rem !important; }
+
+  .info-cta,
+  .info-user-media { clear: both; }
+
+  .info-cta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .info-cta > * { padding-inline: 0.5rem !important; }
+  .info-cta > :nth-child(3) { grid-column: 1 / -1; }
+
+  .about-hero { padding: 1.25rem !important; }
+  .about-hero-text h1 { font-size: 2.2rem; }
+}
+
+@media (max-width: 380px) {
+  .logo { font-size: 1.3rem !important; }
+
+  .nav-right > a[href="/login"],
+  .nav-right > a[href="/signup"] {
+    padding-inline: 0.5rem !important;
+    font-size: 0.75rem !important;
+  }
+}
