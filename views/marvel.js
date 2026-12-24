@@ -8,13 +8,14 @@ import { phaseIDs } from "../shared/mcuPhases.js";
 import { escapeAttr } from "./_cards";
 import {
   DOOMSDAY_VIDEOS,
-  ROAD_TO_DOOMSDAY,
   SECRET_WARS,
   dayLabel,
   filmState,
   officialCastEntry,
   viewerRegion
 } from "./_marvelData";
+import { roadTracker } from "./_road";
+import { readRoad } from "../services/road";
 
 // Cinematic lead + tagline per phase — drives the per-phase hero blocks.
 const phaseMeta = {
@@ -324,39 +325,15 @@ function newsBlock(articles) {
 // Facts come from views/_marvelData.js (sourced, status-labelled). Comic
 // history is kept in its own visibly-labelled column so it never reads as
 // confirmed film plot.
-// Same rule as the hero clock: whole days left until local midnight of the
-// release date ("12 days" at 9 p.m. with 12d 3h to go).
-function countdownBadge(d) {
-  return d >= 1 ? `${d} day${d === 1 ? "" : "s"}` : "Under a day";
-}
-
-function roadStop(key, title, now, region, note) {
-  const { state, clockDays, release } = filmState(key, now, region);
-  const when = release ? `${dayLabel(release.date)}${release.region !== "US" || release.isFallback ? ` (${release.regionName})` : ""}` : "TBA";
-  const badge =
-    state === "UPCOMING" ? countdownBadge(clockDays) : state === "RELEASED" ? "Released" : "TBA";
-  return `
-    <li class="mv-road-stop mv-road-stop--${state.toLowerCase()}">
-      <span class="mv-road-badge">${escapeAttr(badge)}</span>
-      <span class="mv-road-title">${escapeAttr(title)}</span>
-      <span class="mv-road-when">${escapeAttr(when)}</span>
-      ${note ? `<span class="mv-road-note">${escapeAttr(note)}</span>` : ""}
-    </li>`;
-}
-
 function roadToSecretWars(region) {
-  const now = new Date();
   const sw = SECRET_WARS;
   return `
     <section class="mv-road" aria-labelledby="mvRoadTitle">
       <p class="mv-road-kicker">The Multiverse Saga finale</p>
       <h2 class="mv-road-heading" id="mvRoadTitle">Road to Secret Wars</h2>
 
-      <ol class="mv-road-line">
-        ${roadStop("bnd", "Spider-Man: Brand New Day", now, region, "Last MCU film before Doomsday")}
-        ${roadStop("doomsday", "Avengers: Doomsday", now, region, "Doom arrives")}
-        ${roadStop("secretWars", "Avengers: Secret Wars", now, region, "The finale")}
-      </ol>
+      ${roadTracker(readRoad(), { region })}
+      <p class="sr-only" id="roadLive" aria-live="polite"></p>
 
       <div class="mv-road-grid">
         <article class="mv-road-card">
@@ -376,12 +353,6 @@ function roadToSecretWars(region) {
           <ul class="mv-list">
             ${sw.comicCanon.map(([k, v]) => `<li><strong>${escapeAttr(k)}:</strong> ${escapeAttr(v)}</li>`).join("")}
           </ul>
-        </article>
-
-        <article class="mv-road-card">
-          <h3>Catch up before Doomsday <span class="mv-tag mv-tag--ok">Official Disney+ list</span></h3>
-          <ol class="mv-watch">${ROAD_TO_DOOMSDAY.titles.map(t => `<li>${escapeAttr(t)}</li>`).join("")}</ol>
-          <a class="mv-source" href="${ROAD_TO_DOOMSDAY.source}" target="_blank" rel="noopener noreferrer">Source: Disney+</a>
         </article>
       </div>
 
@@ -485,9 +456,7 @@ export default state => {
     ${newsBlock(state.news)}
 
     <section class="marvel-container">
-      <h1 class="marvel-title" style="margin-left: 1rem;">
-        MCU Timeline (Newest Phase First)
-      </h1>
+      <h1 class="marvel-title">MCU Timeline (Newest Phase First)</h1>
       ${Object.entries(phases)
         // Newest first: the hero opens on Phase 6, so the timeline counts back
         // from there to Phase 1 rather than climbing toward what you just read.

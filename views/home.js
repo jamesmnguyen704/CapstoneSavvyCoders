@@ -12,6 +12,8 @@ import { browseAllSection } from "./movies";
 import { movieNewsSection } from "./news";
 import { escapeAttr } from "./_cards";
 import { dayLabel, filmState, viewerRegion } from "./_marvelData";
+import { roadStrip, roadSummary } from "./_road";
+import { readRoad } from "../services/road";
 
 // "Playing in theaters" vs "Now streaming on Netflix" — the backend tags each
 // trending title by checking TMDB's now_playing list and watch providers.
@@ -44,20 +46,22 @@ function marvelSpotlight(now = new Date()) {
   const regionNote = rel && (rel.region !== "US" || rel.isFallback) ? ` (${rel.regionName} date)` : "";
   const upcoming = next.s.state === "UPCOMING";
   const days = next.s.clockDays; // same rule as the /marvel hero clock
-  const sub =
-    next.key === "doomsday"
-      ? `In theaters ${when}${regionNote}. Catch up on the MCU before it lands.`
-      : `Doomsday is out. The Multiverse Saga finale arrives ${when}${regionNote}.`;
+  const onRoad = next.key === "secretWars";
+  const road = readRoad();
+  const sub = onRoad
+    ? roadSummary(road, now)
+    : `In theaters ${when}${regionNote}. Catch up on the MCU before it lands.`;
   return `
-    <a class="mv-spotlight" href="/marvel" data-navigo aria-label="Open the Marvel hub">
+    <a class="mv-spotlight" href="/marvel" data-navigo${onRoad ? " data-to-road" : ""} aria-label="${onRoad ? `Open the Road to Secret Wars. ${escapeAttr(sub)}` : "Open the Marvel hub"}">
       <span class="mv-spotlight__count" aria-hidden="true">
         <span class="mv-spotlight__num">${upcoming ? (days >= 1 ? days : "&lt;1") : "OUT"}</span>
         <span class="mv-spotlight__unit">${upcoming ? (days === 1 || days < 1 ? "DAY" : "DAYS") : "NOW"}</span>
       </span>
       <span class="mv-spotlight__text">
         <span class="mv-spotlight__kicker">Marvel Studios · Cinemetrics Marvel Hub</span>
-        <span class="mv-spotlight__title">${title}</span>
-        <span class="mv-spotlight__sub">${sub}</span>
+        <span class="mv-spotlight__title">${title}${onRoad ? `<small>${when}${regionNote}</small>` : ""}</span>
+        ${onRoad ? roadStrip(road, now) : ""}
+        <span class="mv-spotlight__sub">${escapeAttr(sub)}</span>
       </span>
       <span class="mv-spotlight__cta">Road to Secret Wars →</span>
     </a>

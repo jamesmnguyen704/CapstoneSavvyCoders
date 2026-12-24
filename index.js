@@ -52,6 +52,10 @@ import {
   toggleWatchlist,
   inWatchlist
 } from "./services/watchlist";
+import { readRoad, setRoute, setSeen, toggleSeen } from "./services/road";
+import { roadTracker } from "./views/_road";
+import { roadProgress, roadTitles } from "./views/_roadData";
+import { viewerRegion } from "./views/_marvelData";
 
 // API base URL works with Netlify and Render
 // Parcel replaces `process.env.VITE_BACKEND_URL` at build time.
@@ -285,7 +289,14 @@ async function render(st = state.Home) {
   attachHotTakesTabs();
   attachDoomsdayCountdown();
   attachHeroSlideshows();
+  attachRoadHandler();
   syncBookmarkButtons();
+
+  // Home's banner promises the road, so land on it rather than the hero above.
+  if (jumpToRoad && st === state.Marvel) {
+    jumpToRoad = false;
+    document.querySelector("#mvRoadTitle")?.scrollIntoView();
+  }
 }
 
 // Crossfades every hero slideshow on the page — the Doomsday banner and each
@@ -811,6 +822,67 @@ function attachWatchlistHandler() {
   window.addEventListener("watchlist:change", () => {
     if (location.pathname === "/my-list") {
       render(state.MyList);
+    }
+  });
+}
+
+// -------- Road to Secret Wars --------
+let jumpToRoad = false;
+
+// Redraws only the tracker, so a tick doesn't rebuild the page. Phases stay as
+// the visitor left them, except that finishing one unfolds the next.
+function refreshRoad(focusSelector) {
+  const el = document.querySelector("#roadTracker");
+  if (!el) return;
+  const road = readRoad();
+  const { done, total, next } = roadProgress(road.route, road.seen);
+  const nextPhase = next ? String(next.phase) : "";
+
+  const phases = [...el.querySelectorAll(".rd-phase")];
+  let open = null;
+  if (phases.length) {
+    open = phases.filter(d => d.open).map(d => d.dataset.phase);
+    if (nextPhase && nextPhase !== el.dataset.nextPhase) open.push(nextPhase);
+  }
+
+  el.outerHTML = roadTracker(road, { region: viewerRegion(), open });
+  document.querySelector(focusSelector)?.focus({ preventScroll: true });
+  const live = document.querySelector("#roadLive");
+  if (live) live.textContent = `${done} of ${total} watched.${next ? ` Next up: ${next.title}.` : ""}`;
+}
+
+function attachRoadHandler() {
+  if (document.__roadBound) return;
+  document.__roadBound = true;
+
+  // Capture phase: Navigo stops link clicks from bubbling this far. Clicks that
+  // open a new tab don't navigate this one, so they don't count.
+  document.addEventListener(
+    "click",
+    e => {
+      const newTab = e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0;
+      if (!newTab && e.target.closest("[data-to-road]")) jumpToRoad = true;
+    },
+    true
+  );
+
+  document.addEventListener("click", e => {
+    const btn = e.target.closest("#roadTracker button");
+    if (!btn) return;
+    const { roadKey, roadFrom, roadPhase, roadSet, roadRoute } = btn.dataset;
+
+    if (roadKey) {
+      toggleSeen(roadKey);
+      refreshRoad(roadFrom === "next" ? ".rd-next-btn" : `.rd-stop [data-road-key="${roadKey}"]`);
+    } else if (roadPhase) {
+      const keys = roadTitles("all")
+        .filter(t => String(t.phase) === roadPhase)
+        .map(t => t.key);
+      setSeen(keys, roadSet === "watched");
+      refreshRoad(`[data-road-phase="${roadPhase}"]`);
+    } else if (roadRoute) {
+      setRoute(roadRoute);
+      refreshRoad(`[data-road-route="${roadRoute}"]`);
     }
   });
 }

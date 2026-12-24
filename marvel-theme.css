@@ -276,64 +276,295 @@ footer,
 }
 
 .mv-road-heading {
+  scroll-margin-top: 110px; /* clear of the sticky header */
   font-size: clamp(2.2rem, 5vw, 3.6rem);
   line-height: 1;
   margin: 0.1rem 0 1.2rem;
   color: #fff;
 }
 
-.mv-road-line {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 1.6rem;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
-  counter-reset: stop;
-}
-
-.mv-road-stop {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.9rem 1rem;
-  background: #141416;
+/* The tracker. One dash on the road per title: gold = watched, red = next. */
+.rd {
+  background: #121214;
   border: 1px solid #2a2a2e;
-  border-left: 4px solid #555;
   border-radius: 4px;
+  padding: clamp(1rem, 2.2vw, 1.75rem);
+  margin-bottom: 1rem;
+  color: #e6e6ea;
 }
 
-.mv-road-stop--upcoming { border-left-color: var(--mv-red); }
-.mv-road-stop--released { border-left-color: var(--mv-gold); opacity: 0.85; }
+.rd p { margin: 0; }
 
-.mv-road-badge {
-  align-self: flex-start;
+.rd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.rd-head b {
   font-family: "Bebas Neue", Impact, sans-serif;
-  letter-spacing: 0.06em;
-  font-size: 1.1rem;
-  padding: 0.1rem 0.5rem 0;
-  border-radius: 2px;
-  background: var(--mv-red);
+  font-weight: 400;
+  font-size: clamp(2.4rem, 4.6vw, 3.6rem);
+  line-height: 1;
+  color: #fff;
+  margin-right: 0.15rem;
+}
+
+.rd-count b { color: var(--mv-gold); }
+
+.rd-strip {
+  display: flex;
+  gap: 2px;
+  margin: 0.5rem 0 0.45rem;
+  padding: 0.7rem 0.6rem;
+  background: #1f1f25;
+  border-block: 2px solid #3a3a43;
+}
+
+.rd-strip span {
+  flex: 1 1 0;
+  height: 6px;
+  background: #585863;
+}
+
+.rd-strip .is-done { background: var(--mv-gold); }
+.rd-strip .is-next { background: var(--mv-red); }
+
+.rd-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.875rem;
+  color: #a3a3ad;
+}
+
+.rd-ends span:last-child { text-align: right; }
+
+.rd-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  margin: 1.1rem 0;
+  padding: 0.95rem 1.1rem;
+  background: rgba(236, 29, 36, 0.14);
+}
+
+.rd-next-label { font-size: 0.875rem; color: #ff8d91; }
+
+.rd-next-title {
+  font-family: "Bebas Neue", Impact, sans-serif;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+  letter-spacing: 0.02em;
+  line-height: 1.05;
   color: #fff;
 }
 
-.mv-road-stop--released .mv-road-badge { background: var(--mv-gold); color: #111; }
+.rd-next-note { margin-top: 0.15rem !important; font-size: 0.95rem; color: #d2d2d8; }
 
-.mv-road-title {
+.rd button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.rd-next-btn {
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 0.5rem 1.4rem;
+  border: 0;
+  border-radius: 4px;
+  background: var(--mv-red);
+  color: #fff;
+  font-weight: 700 !important;
+}
+
+.rd-next-btn:hover { background: #ff3b41; }
+
+.rd-routes {
+  display: inline-flex;
+  border: 1px solid #44444d;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.rd-routes button {
+  min-height: 44px;
+  padding: 0.4rem 1rem;
+  border: 0;
+  background: transparent;
+  color: #d2d2d8;
+  font-weight: 600;
+}
+
+.rd-routes button[aria-pressed="true"] { background: #fff; color: #111; }
+.rd-routes button span { margin-left: 0.3rem; font-weight: 400; }
+
+.rd-route-note { margin: 0.6rem 0 0.9rem !important; font-size: 0.95rem; color: #a3a3ad; }
+.rd-route-note a { color: #ff8d91; }
+
+.rd-stops {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rd-stop {
+  position: relative;
+  break-inside: avoid;
+}
+
+/* The line between stops turns gold where you've been. */
+.rd-stop::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #3a3a43;
+}
+
+.rd-stop:first-child::before { top: 50%; }
+.rd-stop:last-child::before { bottom: 50%; }
+.rd-stop.is-done::before { background: var(--mv-gold); }
+
+.rd-stop button,
+.rd-stop--ahead {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  color: #e6e6ea;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.rd-dot {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #7a7a86;
+  border-radius: 50%;
+  background: #121214;
+  color: #111;
+  font-size: 0.65rem;
+}
+
+.rd-stop.is-done .rd-dot { background: var(--mv-gold); border-color: var(--mv-gold); }
+.rd-stop.is-next .rd-dot { border-color: var(--mv-red); box-shadow: 0 0 0 3px rgba(236, 29, 36, 0.3); }
+.rd-stop button:hover .rd-dot { border-color: #fff; }
+
+.rd-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  min-width: 0;
+}
+
+.rd-note { font-size: 0.875rem; color: #a3a3ad; }
+.rd-stop.is-done .rd-name { color: #b9b9c2; }
+.rd-stop--ahead .rd-name { color: #a3a3ad; }
+.rd-stop--ahead .rd-dot { border-style: dashed; }
+
+.rd-stops--short { columns: 3; column-gap: 2rem; }
+
+.rd-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem 2rem;
+  align-items: start;
+}
+
+.rd-phase summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 44px;
+  padding: 0.55rem 0 0.35rem;
+  border-top: 2px solid #3a3a43;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rd-phase summary::-webkit-details-marker { display: none; }
+
+.rd-phase-name {
   font-family: "Bebas Neue", Impact, sans-serif;
   font-size: 1.5rem;
   letter-spacing: 0.02em;
+  line-height: 1;
   color: #fff;
-  line-height: 1.05;
 }
 
-.mv-road-when { color: #ddd; font-weight: 600; }
-.mv-road-note { color: #9a9aa2; font-size: 0.9rem; }
+.rd-phase-count { font-size: 0.875rem; color: #a3a3ad; }
+.rd-phase summary i { margin-left: auto; font-size: 0.8rem; color: #a3a3ad; }
+.rd-phase[open] summary i { transform: rotate(180deg); }
+
+.rd-all {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ff8d91;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rd button:focus-visible,
+.rd summary:focus-visible { outline: 2px solid var(--mv-gold); outline-offset: 2px; }
+
+@media (pointer: coarse) {
+  .rd-stop button,
+  .rd-stop--ahead,
+  .rd-all { min-height: 46px; }
+}
+
+@media (max-width: 900px) {
+  .rd-stops--short { columns: 2; }
+  .rd-phases { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 600px) {
+  .rd-stops--short { columns: 1; }
+  .rd-phases { grid-template-columns: 1fr; gap: 0; }
+  .rd-next { flex-direction: column; align-items: stretch; }
+  .rd-routes { display: flex; }
+  .rd-routes button { flex: 1 1 0; }
+}
+
+/* Home banner version, on red. */
+.mv-spotlight .rd-strip {
+  margin: 0.35rem 0;
+  padding: 0.45rem 0.5rem;
+  background: rgba(11, 11, 13, 0.6);
+  border-color: rgba(11, 11, 13, 0.35);
+}
+
+.mv-spotlight .rd-strip span { background: rgba(255, 255, 255, 0.4); }
+.mv-spotlight .rd-strip .is-done { background: var(--mv-gold); }
+.mv-spotlight .rd-strip .is-next { background: #fff; }
+
+.mv-spotlight__title small {
+  margin-left: 0.6rem;
+  font-family: "Inter", Arial, sans-serif;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
 
 .mv-road-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
 }
 
@@ -382,8 +613,7 @@ footer,
 .mv-facts dt { color: var(--mv-gold); font-weight: 700; }
 .mv-facts dd { margin: 0; }
 
-.mv-list, .mv-watch { margin: 0 0 0.7rem; padding-left: 1.2rem; line-height: 1.45; }
-.mv-watch { columns: 1; font-size: 0.95rem; }
+.mv-list { margin: 0 0 0.7rem; padding-left: 1.2rem; line-height: 1.45; }
 
 .mv-source { color: #ff6b70; font-size: 0.85rem; }
 .mv-source:hover { color: #fff; }
@@ -450,7 +680,7 @@ footer,
 .mv-road-foot { color: #8a8a92; font-size: 0.85rem; margin: 0.6rem 0 0; }
 
 @media (max-width: 900px) {
-  .mv-road-line, .mv-road-grid { grid-template-columns: 1fr; }
+  .mv-road-grid { grid-template-columns: 1fr; }
 }
 
 .doom-hero-credit {
