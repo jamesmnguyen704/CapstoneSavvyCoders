@@ -1,0 +1,44 @@
+# Runs on every pull request: the small tests, a real build, then a real browser
+# doing what a visitor does. Nothing here uses a key, a database or the live site
+# (see tests/browser/stand-in.mjs). It never deploys anything.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Three server test files need a database, so they aren't here:
+      # editorialQueue, newsToEditorialQueue.integration and newsFirstSeen.
+      - name: Small tests
+        run: >
+          node --test services/*.test.js views/*.test.js netlify/lib/*.test.js
+          server/app.test.js server/routes/movies.test.js server/routes/news.grouping.test.js
+          server/services/availability.test.js server/services/nielsenTop10.test.js
+          server/services/newsEventGrouping.test.js server/services/newsToCandidateDraft.test.js
+      - name: Build
+        run: npm run build
+        env:
+          VITE_BACKEND_URL: http://127.0.0.1:4998
+      - name: What a visitor does
+        run: |
+          npm ci --prefix tests/browser
+          node --test tests/browser/site.test.mjs
