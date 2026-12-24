@@ -168,6 +168,7 @@ MONGODB=your_mongodb_uri            # required for auth + comments
 JWT_SECRET=dev_secret_change_me
 BACKEND_PORT=3000
 GUARDIAN_API_KEY=                   # optional, falls back to a rate-limited test key
+BOT_ACCOUNT_PASSWORD=               # only for the character-comment script
 RESEND_API_KEY=                     # optional, welcome emails
 EMAIL_FROM=you@example.com
 ```

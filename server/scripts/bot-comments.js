@@ -25,7 +25,13 @@ dotenv.config({ path: process.env.DOTENV_PATH || path.join(process.cwd(), ".env"
 const { default: User } = await import("../models/user.js");
 const { default: Comment } = await import("../models/comments.js");
 
-const PASSWORD = "Avengers2026!";
+// One password for every character account. It lives in .env, never in this file:
+// the repository is public.
+const PASSWORD = process.env.BOT_ACCOUNT_PASSWORD;
+if (!PASSWORD) {
+  console.error("Set BOT_ACCOUNT_PASSWORD in .env first (the shared password for the character accounts).");
+  process.exit(1);
+}
 const PORT = process.env.BACKEND_PORT || process.env.PORT || 3000;
 const TMDB_KEY = process.env.TMDB_API_KEY;
 
