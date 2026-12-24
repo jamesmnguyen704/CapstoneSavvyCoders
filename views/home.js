@@ -10,7 +10,8 @@ import html from "html-literal";
 import placeholderPoster from "url:../Assets/images/placeholder-poster.jpg";
 import { browseAllSection } from "./movies";
 import { movieNewsSection } from "./news";
-import { escapeAttr } from "./_cards";
+import { escapeAttr, movieCard } from "./_cards";
+import { LIBRARY_SIZE, gameCard, shelfGames } from "./games";
 import { dayLabel, filmState, viewerRegion } from "./_marvelData";
 import { roadStrip, roadSummary } from "./_road";
 import { readRoad } from "../services/road";
@@ -68,8 +69,23 @@ function marvelSpotlight(now = new Date()) {
   `;
 }
 
+// One sideways row. Movies and games use the same row and the same card shape,
+// so neither looks like the extra.
+function shelf(id, title, href, linkText, cards) {
+  if (!cards.length) return "";
+  return `
+    <section class="shelf" aria-labelledby="${id}">
+      <div class="shelf-head">
+        <h2 id="${id}">${title}</h2>
+        <a href="${href}" data-navigo>${linkText}</a>
+      </div>
+      <div class="shelf-row">${cards.join("")}</div>
+    </section>`;
+}
+
 export default st => {
   const heroMovies = st.trending ? st.trending.slice(0, 5) : [];
+  const inTheaters = (st.nowPlaying || []).filter(m => m.poster_path).slice(0, 14);
 
   return html`
     <section class="hero-slider-container">
@@ -112,6 +128,9 @@ export default st => {
     </section>
 
     ${marvelSpotlight()}
+
+    ${shelf("shelfMovies", "Movies in theaters", "/theaters", "Showtimes near you", inTheaters.map(m => movieCard(m)))}
+    ${shelf("shelfGames", "Games on the shelf", "/games", `See all ${LIBRARY_SIZE}`, shelfGames().map(g => gameCard(g, { compact: true })))}
 
     <section id="browse-all">
       ${browseAllSection(st.movies || {})}

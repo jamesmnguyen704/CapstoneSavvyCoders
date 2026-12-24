@@ -48,10 +48,11 @@ function platformBadges(platforms, gen) {
     .join("");
 }
 
-function gameCard(game) {
+// `compact` keeps every card the same height, for rows on other pages.
+export function gameCard(game, { compact = false } = {}) {
   const cover = gameCoverUrl(game.cover);
-  const adaptation = ADAPTATIONS[game.title];
-  const note = game.notes ? Object.values(game.notes)[0] : "";
+  const adaptation = compact ? null : ADAPTATIONS[game.title];
+  const note = !compact && game.notes ? Object.values(game.notes)[0] : "";
 
   return `
     <article
@@ -88,6 +89,26 @@ function gameCard(game) {
     </article>
   `;
 }
+
+// A mix for Home's games row. The library is grouped by console, so the first
+// dozen would otherwise all be Switch games.
+export function shelfGames(count = 14) {
+  const byPlatform = new Map();
+  GAMES.filter(g => g.featured && g.cover && !g.coverWide).forEach(g => {
+    const platform = g.platforms[0];
+    byPlatform.set(platform, [...(byPlatform.get(platform) || []), g]);
+  });
+  const queues = [...byPlatform.values()];
+  const picks = [];
+  while (picks.length < count && queues.some(q => q.length)) {
+    queues.forEach(q => {
+      if (q.length && picks.length < count) picks.push(q.shift());
+    });
+  }
+  return picks;
+}
+
+export const LIBRARY_SIZE = GAMES.length;
 
 function filterChips(active) {
   const counts = { all: GAMES.length };
@@ -229,7 +250,7 @@ export function gameModalContent(key, state) {
         </div>
       </div>
       <h3 class="game-modal-section-head">Reviews &amp; news</h3>
-      ${reviewsList(articles)}
+      ${state?.newsLoading ? `<p class="game-modal-empty">Loading headlines…</p>` : reviewsList(articles)}
     </div>
   `;
 }
@@ -475,7 +496,7 @@ export function renderGamesResults(state) {
 
   const { shown, total, hidden } = visibleGames(state);
   grid.innerHTML = shown.length
-    ? shown.map(gameCard).join("")
+    ? shown.map(g => gameCard(g)).join("")
     : `<p class="game-empty">No games match that filter.</p>`;
   if (count) count.textContent = `${shown.length} of ${GAMES.length}`;
   if (more) more.innerHTML = showAllButton(hidden);
@@ -536,7 +557,7 @@ export default state => {
 
         <div class="games-grid games-grid--compact" id="gamesGrid">
           ${shown.length
-            ? shown.map(gameCard).join("")
+            ? shown.map(g => gameCard(g)).join("")
             : `<p class="game-empty">No games match that filter.</p>`}
         </div>
 

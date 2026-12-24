@@ -281,6 +281,7 @@ async function render(st = state.Home) {
   attachCommentButtonHandler();
   attachMoviesFilterHandlers();
   attachGamesHandlers();
+  attachGameModalHandler();
   attachGameAdaptationHandler();
   attachTheaterHandlers();
   attachTvHandlers();
@@ -950,6 +951,7 @@ function syncBookmarkButtons() {
 
 // -------- Movie detail (Info) modal --------
 async function openInfoModal(movieId) {
+  openGameKey = null;
   ensureChrome();
   const modal = document.querySelector("#infoModal");
   const body = modal.querySelector(".info-modal-body");
@@ -1419,21 +1421,41 @@ function attachModalCommentHandlers(body, movieId) {
   }
 }
 
+// Which game the modal is showing, so a slow news fetch can't draw over
+// something opened since.
+let openGameKey = null;
+
 // Opens the same #infoModal shell with game content instead of movie content.
-// No fetch: every game's matching headlines come from state.Games.news,
-// already loaded on the page, so this is synchronous.
-function openGameModal(key) {
+// Headlines come from state.Games.news, which /games has already loaded. Home
+// hasn't, so the first game opened there fetches it.
+async function openGameModal(key) {
   ensureChrome();
   const modal = document.querySelector("#infoModal");
   const body = modal?.querySelector(".info-modal-body");
   if (!modal || !body) return;
 
-  body.innerHTML = gameModalContent(key, state.Games);
+  const games = state.Games;
+  const needsNews = !games.news.length && !games.newsLoading;
+  if (needsNews) games.newsLoading = true;
+  openGameKey = key;
+  body.innerHTML = gameModalContent(key, games);
   modal.classList.remove("hidden");
   document.body.classList.add("no-scroll");
+  if (!needsNews) return;
+
+  try {
+    games.news = await fetchNewsTab("gaming");
+    games.newsFetchedAt = Date.now();
+  } catch {
+    // Still empty, and the modal says so.
+  } finally {
+    games.newsLoading = false;
+  }
+  if (openGameKey) body.innerHTML = gameModalContent(openGameKey, games);
 }
 
 function closeInfoModal() {
+  openGameKey = null;
   const modal = document.querySelector("#infoModal");
   if (!modal) return;
   modal.classList.add("hidden");
@@ -1882,26 +1904,28 @@ function attachGamesHandlers() {
       renderGamesResults(state.Games);
     });
   }
+}
 
-  // Click/Enter on a library or radar card opens its reviews-and-release
-  // modal — but not when the click actually landed on the adapt button or a
-  // headline link inside the card, which already have their own destination.
-  if (!document.__gameModalBound) {
-    document.__gameModalBound = true;
-    document.addEventListener("click", e => {
-      if (e.target.closest(".game-adapt, a, .card-bookmark")) return;
-      const card = e.target.closest("[data-game-key]");
-      if (card) openGameModal(card.dataset.gameKey);
-    });
-    document.addEventListener("keydown", e => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      if (e.target.closest(".game-adapt, a, .card-bookmark")) return;
-      const card = e.target.closest("[data-game-key]");
-      if (!card) return;
-      e.preventDefault();
-      openGameModal(card.dataset.gameKey);
-    });
-  }
+// Click/Enter on a library or radar card opens its reviews-and-release modal —
+// but not when the click actually landed on the adapt button or a headline link
+// inside the card, which already have their own destination. Separate from the
+// filters above because Home shows game cards without them.
+function attachGameModalHandler() {
+  if (document.__gameModalBound) return;
+  document.__gameModalBound = true;
+  document.addEventListener("click", e => {
+    if (e.target.closest(".game-adapt, a, .card-bookmark")) return;
+    const card = e.target.closest("[data-game-key]");
+    if (card) openGameModal(card.dataset.gameKey);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest(".game-adapt, a, .card-bookmark")) return;
+    const card = e.target.closest("[data-game-key]");
+    if (!card) return;
+    e.preventDefault();
+    openGameModal(card.dataset.gameKey);
+  });
 }
 
 // "Watch the adaptation" — reuse the existing search + info modal rather than
@@ -2235,6 +2259,8 @@ router.hooks({
           } catch {
             state.Games.news = [];
           }
+          // A game opened on Home may still be fetching the same wire.
+          state.Games.newsLoading = false;
         }
         break;
       }

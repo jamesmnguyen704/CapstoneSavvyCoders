@@ -146,6 +146,100 @@ section.profile-page {
   text-transform: none;
 }
 
+/* ---- Shapes -------------------------------------------------------------- */
+/* Pictures come in three shapes. Posters and game covers are upright, 2 by 3.
+   News pictures are 3 by 2 (104 x 68). Banners are wide. */
+
+/* A sideways row, used on Home for movies and for games. */
+section.shelf {
+  padding-inline: var(--edge) !important;
+  margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important;
+}
+
+.shelf-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.shelf-head h2 {
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  font-size: var(--type-section);
+  line-height: 1.1;
+  color: var(--cm-text);
+}
+
+.shelf-head a {
+  flex: 0 0 auto;
+  color: #ff8d91;
+  font-size: var(--type-note);
+  text-underline-offset: 3px;
+}
+
+.shelf-row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(150px, 14vw, 220px);
+  gap: var(--poster-gap);
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: #44444d transparent;
+  padding-bottom: 0.75rem;
+}
+
+.shelf-row > * { scroll-snap-align: start; }
+
+.shelf-row .game-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Titles under both rows look the same. */
+.shelf-row .movie-title,
+.shelf-row .game-title {
+  color: var(--cm-muted);
+  font-size: 0.875rem !important;
+  line-height: 1.3;
+}
+
+.shelf-row .game-title { margin-bottom: 0.35rem !important; }
+
+/* The section reset had taken away the space above these. */
+section#browse-all { margin-top: clamp(1.5rem, 3vw, 2.25rem) !important; }
+section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
+
+.news-item { grid-template-columns: 104px minmax(0, 1fr); }
+
+.news-item-thumb {
+  width: 104px;
+  height: 68px;
+}
+
+/* Line the news pictures up with the page, not with the box that appears when
+   you point at one. */
+@media (min-width: 641px) {
+  .gnews-grid { margin-inline: calc(-0.6rem - 1px); }
+}
+
+/* Four small covers per console. Without the 0 minimum, one that fails to load
+   makes room for its name and pushes the row off the screen. */
+.rig-covers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.rig-cover {
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* A black logo on a black card. */
+.rig-logo[alt="PlayStation 5"] { filter: invert(1); }
+
 /* ---- Posters ------------------------------------------------------------- */
 .movies-grid,
 .movie-grid,
@@ -296,7 +390,7 @@ section.marvel-phase-hero {
   .mylist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 
   /* Two and a bit, so it's clear the row scrolls. */
-  .movie-carousel .movie-card { flex-basis: 42vw !important; }
+  .movie-carousel .movie-card { flex-basis: 38vw !important; }
 
   .hero-actions,
   .marvel-hero-actions {
@@ -323,6 +417,59 @@ section.marvel-phase-hero {
 
   .tv-row-head { flex-wrap: wrap; row-gap: 0.25rem; }
   .tv-row-count { flex: 1 1 100%; }
+
+  /* Runs to the edge of the screen, like the genres below it, with part of a
+     third poster showing so it's clear the row scrolls. */
+  .shelf-row {
+    grid-auto-columns: 38vw;
+    margin-inline: calc(var(--edge) * -1);
+    padding-inline: var(--edge);
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+  }
+
+  .shelf-row::-webkit-scrollbar { display: none; }
+  .shelf-head a { padding-block: 0.8rem; }
+
+  /* News after the lead story becomes a list, the shape TV already uses. As
+     full-width cards, Games was 20 phone screens long. */
+  .gnews-grid,
+  .news-grid { gap: 0.4rem !important; }
+
+  .gnews-grid { grid-template-columns: minmax(0, 1fr); }
+
+  .gnews-grid .gnews-card,
+  .news-grid .news-card:not(.news-card--large) {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 0.85rem;
+    align-items: start;
+    padding: 0.55rem 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .gnews-card .gnews-thumb,
+  .news-grid .news-card:not(.news-card--large) .news-card-media {
+    width: 104px;
+    height: 68px;
+    aspect-ratio: auto;
+    border-radius: 6px;
+  }
+
+  .news-grid .news-card:not(.news-card--large) .news-card-body { padding: 0; }
+  .news-grid .news-card:not(.news-card--large) .news-pill { display: none; }
+  .news-grid .news-card:not(.news-card--large) .news-card-media--placeholder { font-size: 1.4rem; }
+
+  /* The headline was cut off: it sat on top of a picture too short for it. */
+  .gnews-lead-img { aspect-ratio: 16 / 9; }
+
+  .gnews-lead-body {
+    position: static;
+    padding: 0.9rem 1rem 1rem;
+    background: none;
+  }
 
   /* Genres scroll sideways in one row and the other filters sit two by two.
      Stacked, they pushed the first movie almost a full screen down. */
