@@ -7,6 +7,9 @@
 /marvel          /index.html   200
 /about           /index.html   200
 /comments/*      /index.html   200
+/movie/*         /index.html   200
+/show/*          /index.html   200
+/privacy         /index.html   200
 /login           /index.html   200
 /signup          /index.html   200
 /profile         /index.html   200
@@ -21,5 +24,6 @@
 /releases        /index.html   200
 /news            /index.html   200
 
-# Anything else (typos, old dead links, bot-probed paths) falls through to
-# Netlify's real 404 instead of being disguised as a valid page.
+# Anything else (typos, old dead links, bot-probed paths) still answers with a
+# real HTTP 404. The build copies index.html to 404.html, which Netlify serves
+# with that status, so visitors see the site's own not-found page.

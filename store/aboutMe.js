@@ -1,6 +1,6 @@
 // File: store/aboutMe.js
 // Purpose: State store for the About Me view.
 export default {
-  header: "About Me",
+  header: "About",
   view: "AboutMe"
 };

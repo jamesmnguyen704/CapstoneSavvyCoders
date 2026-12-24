@@ -111,7 +111,7 @@ html.bs-active body {
   right: var(--bs-safe-x);
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.4rem;
   transition: opacity var(--bs-med) ease, transform var(--bs-med) var(--bs-ease);
 }
 .bs[data-mode="rows"] .bs-top {
@@ -140,7 +140,7 @@ html.bs-active body {
 }
 .bs-chips {
   display: flex;
-  gap: 0.6rem;
+  gap: 0.5rem;
   flex: 1;
   min-width: 0;
 }
@@ -149,7 +149,7 @@ html.bs-active body {
   align-items: center;
   gap: 0.7rem;
   height: 3.4rem;
-  padding: 0 1.3rem;
+  padding: 0 1.05rem;
   border-radius: 1.7rem;
   font-size: 1.4rem;
   font-weight: 600;
@@ -986,4 +986,24 @@ html.bs-active body {
     transition-duration: 1ms !important;
     animation-duration: 1ms !important;
   }
+}
+
+/* ---------- opened on a phone --------------------------------------------- */
+
+.bs-small {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 24px;
+  padding: 32px;
+  background: #000;
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.5;
+}
+.bs-small a {
+  color: #fff;
+  font-weight: 600;
 }

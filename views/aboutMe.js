@@ -1,11 +1,12 @@
-// About Me page for Cinemetrics — portfolio-style profile for the site owner.
+// File: views/aboutMe.js
+// Purpose: About James, the site and his other projects.
 
 import html from "html-literal";
+import { pageHead, sectionHead } from "./_ui";
 import portfolioScreenshot from "url:../Assets/images/portfolio/portfolio-site.jpg";
 import cinemetricsScreenshot from "url:../Assets/images/portfolio/cinemetrics-site.jpg";
 
-// The hero shows a "JN" initials monogram (.about-photo-fallback) instead of a
-// personal photograph, by the owner's choice. No photo is bundled or linked.
+// No personal photograph on this page, by the owner's choice.
 
 const SKILL_GROUPS = [
   {
@@ -40,17 +41,17 @@ const ACCOMPLISHMENTS = [
 ];
 
 const HIGHLIGHTS = [
-  { stat: "9866ms → 5ms", label: "Response time on the Marvel route, after adding a response-cache layer and a boot-time warm-up" },
+  { stat: "9,866 ms to 5 ms", label: "Response time on the Marvel route, after adding a response-cache layer and a boot-time warm-up" },
   { stat: "19 sources", label: "News outlets deduped and balanced so no single wire dominates the feed" },
-  { stat: "11 devices", label: "Verified responsive layout — iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7, Z Fold 7" },
-  { stat: "0 frameworks", label: "No React — native ES modules, a hand-rolled component layer, and an Express API" }
+  { stat: "9 phones", label: "Layout checked at the screen sizes of iPhone 15, 16 and 17, Pixel 8, 9 and 10, Galaxy S24, Z Flip 7 and Z Fold 7" },
+  { stat: "No React", label: "The front end is plain JavaScript modules with its own small set of components" }
 ];
 
 const EXPERIENCE = [
   {
     company: "Commercial solar & energy-storage contractor",
-    title: "Finance & Operations Analyst · Internal Developer",
-    dates: "Oct 2025 — Present",
+    title: "Finance & Operations Analyst, Internal Developer",
+    dates: "Oct 2025 to now",
     location: "St. Louis metro",
     bullets: [
       "Sole developer of the internal operations platform (Python + SQLite) for a commercial solar and energy-storage contractor, consolidating accounting, banking, project, and procurement data into normalized workflows and generated reporting.",
@@ -63,7 +64,7 @@ const EXPERIENCE = [
   {
     company: "Keeley Companies",
     title: "Data Analyst",
-    dates: "Mar 2025 — May 2025",
+    dates: "Mar 2025 to May 2025",
     location: "St. Louis, MO",
     bullets: [
       "ERP data migration from SAGE CRE 300 to CMiC — extracted, validated, and reconciled data between systems.",
@@ -74,7 +75,7 @@ const EXPERIENCE = [
   {
     company: "Curtiss-Wright Corporation",
     title: "Staff Accountant",
-    dates: "Nov 2022 — Aug 2023",
+    dates: "Nov 2022 to Aug 2023",
     location: "Charlotte, NC",
     bullets: [
       "Managed financial reporting and reconciliations on SAP and Oracle, ensuring accuracy across financial statements.",
@@ -85,7 +86,7 @@ const EXPERIENCE = [
   {
     company: "Robert Half",
     title: "Professional Consultant",
-    dates: "Oct 2021 — Jul 2022",
+    dates: "Oct 2021 to Jul 2022",
     location: "Charlotte, NC",
     bullets: [
       "Client-side accounting and reconciliation across Elgi, Essity, and Mood Media.",
@@ -96,7 +97,7 @@ const EXPERIENCE = [
   {
     company: "NTT",
     title: "Reconciliation Analyst",
-    dates: "May 2019 — Sep 2021",
+    dates: "May 2019 to Sep 2021",
     location: "Charlotte, NC",
     bullets: [
       "Specialized in sales tax rebates and vendor reconciliations for enterprise tech clients, including Cisco and Dell.",
@@ -107,7 +108,7 @@ const EXPERIENCE = [
   {
     company: "Top Nails Tech",
     title: "Founder / Business Owner",
-    dates: "Aug 2005 — Apr 2018",
+    dates: "Aug 2005 to Apr 2018",
     location: "Morganton, NC",
     bullets: [
       "Founded and ran a service business generating $200K+ annual revenue with full P&L ownership — payroll, AP/AR, lease negotiation, and state compliance.",
@@ -129,7 +130,7 @@ const EDUCATION = [
   {
     program: "Full Stack Web Development Certificate",
     school: "Savvy Coders",
-    dates: "Sep 2025 — Dec 2025",
+    dates: "Sep 2025 to Dec 2025",
     detail: "12-week immersive full-stack bootcamp in a facilitated Scrum environment running two-week sprints. Built and deployed the Cinemetrics capstone to Netlify/Render."
   },
   {
@@ -141,7 +142,7 @@ const EDUCATION = [
   {
     program: "Data Science Certification",
     school: "TripleTen",
-    dates: "Sep 2023 — May 2024",
+    dates: "Sep 2023 to May 2024",
     detail: "16 end-to-end data science projects covering Python fundamentals, EDA, statistical testing, classical ML, tree ensembles, NLP, time series, and a CNN regression for computer vision."
   },
   {
@@ -153,237 +154,117 @@ const EDUCATION = [
 ];
 
 const LEARNING = [
-  { icon: "fa-robot", title: "AI agent workflows", detail: "Claude Code agents, MCP tools, and local models — run with explicit handoffs, recorded decisions, and evidence checks before anything acts." },
-  { icon: "fa-brain", title: "Machine learning", detail: "16 applied projects through TripleTen — a CatBoost churn model (AUC-ROC 0.844) and a CNN age-regression model (~7yr MAE) among them." },
-  { icon: "fa-code", title: "Multi-agent development", detail: "Running several Claude Code sessions in parallel on Cinemetrics — named lanes, shared-file conflict rules, and a living project log instead of one thread doing everything in sequence." }
+  { title: "AI agent workflows", detail: "Claude Code agents, MCP tools, and local models — run with explicit handoffs, recorded decisions, and evidence checks before anything acts." },
+  { title: "Machine learning", detail: "16 applied projects through TripleTen — a CatBoost churn model (AUC-ROC 0.844) and a CNN age-regression model (~7yr MAE) among them." },
+  { title: "Multi-agent development", detail: "Running several Claude Code sessions in parallel on Cinemetrics — named lanes, shared-file conflict rules, and a living project log instead of one thread doing everything in sequence." }
 ];
 
-function skillPills(skills) {
-  return skills.map(s => `<span class="skill-pill">${s}</span>`).join("");
+const EXTERNAL = `target="_blank" rel="noopener noreferrer"`;
+
+function job(j) {
+  return `
+    <li class="entry">
+      <div class="entry__side"><b>${j.dates}</b><span>${j.location}</span></div>
+      <div>
+        <h3 class="panel__title">${j.title}</h3>
+        <p class="entry__org">${j.company}</p>
+        <ul class="bullets">${j.bullets.map(b => `<li>${b}</li>`).join("")}</ul>
+      </div>
+    </li>`;
+}
+
+function school(e) {
+  return `
+    <li class="entry">
+      <div class="entry__side"><b>${e.dates}</b></div>
+      <div>
+        <h3 class="panel__title">${e.program}</h3>
+        <p class="entry__org">${e.school}</p>
+        <p>${e.detail}</p>
+      </div>
+    </li>`;
 }
 
 export default () => html`
-  <section class="about linkedIn-style">
-    <div class="about-hero">
-      <div class="about-hero-photo-wrap">
-        <div class="about-photo-fallback" role="img" aria-label="James Nguyen">JN</div>
-      </div>
-      <div class="about-hero-text">
-        <h1>James Nguyen</h1>
-        <h2>Finance &amp; Operations Analyst &middot; Internal Developer</h2>
-        <p class="about-tagline">
-          10+ years accounting &amp; reconciliation &rarr; data science &rarr; full-stack.
-          Python &middot; SQL &middot; FastAPI &middot; always building.
-        </p>
-        <p class="about-location"><i class="fa-solid fa-location-dot"></i> St. Louis, MO</p>
-        <div class="about-cta-row">
-          <a class="about-cta about-cta--primary" href="/cinemetrics-journey.html">
-            <i class="fa-solid fa-timeline"></i> Build Journey
-          </a>
-          <a class="about-cta" href="https://jamesnguyen.netlify.app/" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-user"></i> Portfolio
-          </a>
-          <a class="about-cta" href="https://www.linkedin.com/in/jamesmnguyen704/" target="_blank" rel="noopener noreferrer">
-            <i class="fa-brands fa-linkedin"></i> LinkedIn
-          </a>
-          <a class="about-cta" href="https://github.com/jamesmnguyen704" target="_blank" rel="noopener noreferrer">
-            <i class="fa-brands fa-github"></i> GitHub
-          </a>
-        </div>
-      </div>
-    </div>
+  <main class="page" id="main" tabindex="-1">
+    ${pageHead({
+      wall: true,
+      title: "James Nguyen",
+      note: "Finance and operations analyst who builds the software too. 10+ years of accounting and reconciliation, then data science, then full-stack web development. Based in St. Louis, MO.",
+      tools: `
+        <div class="btn-row">
+          <a class="btn btn--main" href="https://jamesnguyen.netlify.app/" ${EXTERNAL}>Portfolio</a>
+          <a class="btn" href="/cinemetrics-journey.html">How this site was built</a>
+          <a class="btn" href="https://www.linkedin.com/in/jamesmnguyen704/" ${EXTERNAL}>LinkedIn</a>
+          <a class="btn" href="https://github.com/jamesmnguyen704" ${EXTERNAL}>GitHub</a>
+        </div>`
+    })}
 
-    <div class="about-facts">
-      <div class="about-fact">
-        <span class="about-fact-label">Background</span>
-        <span class="about-fact-value">Accounting Analyst &middot; Data Scientist &middot; Full Stack Developer</span>
-      </div>
-      <div class="about-fact">
-        <span class="about-fact-label">Currently</span>
-        <span class="about-fact-value">Internal developer &middot; Savvy Coders Graduate</span>
-      </div>
-      <div class="about-fact">
-        <span class="about-fact-label">Certification</span>
-        <span class="about-fact-value">Data Science Certification &mdash; TripleTen (2023&ndash;2024)</span>
-      </div>
-    </div>
-
-    <div class="about-summary">
-      <h2>About Me</h2>
-      <p>
-        Hi, I'm <strong>James Nguyen</strong> — a multidisciplinary professional
-        with a background in accounting and financial analysis who transitioned
-        into software engineering, data analytics, and full-stack web
-        development.
-      </p>
-      <p>
-        I built <strong>Cinemetrics</strong> as my Savvy Coders Capstone
-        Project, blending my passion for movies, analytics, and user-focused
-        design. This project became a full production-ready application
-        integrating authentication, APIs, databases, and modern web
-        architecture.
-      </p>
-      <p>
-        Professionally, I build internal operations tooling as the sole
-        developer on a private, local-first automation platform that turns
-        fragmented exports, statements, and documents into a traceable
-        workflow instead of quietly guessing.
-      </p>
-    </div>
-
-    <div class="about-experience">
-      <h2>Experience</h2>
-      <div class="experience-timeline">
-        ${EXPERIENCE.map(
-          job => `
-            <div class="experience-card">
-              <div class="experience-header">
-                <div>
-                  <h3>${job.title}</h3>
-                  <span class="experience-company">${job.company}</span>
-                </div>
-                <div class="experience-meta">
-                  <span class="experience-dates">${job.dates}</span>
-                  <span class="experience-location"><i class="fa-solid fa-location-dot"></i> ${job.location}</span>
-                </div>
-              </div>
-              <ul class="experience-bullets">
-                ${job.bullets.map(b => `<li>${b}</li>`).join("")}
-              </ul>
-            </div>
-          `
-        ).join("")}
-      </div>
-    </div>
-
-    <div class="about-education">
-      <h2>Education &amp; Credentials</h2>
-      <div class="education-list">
-        ${EDUCATION.map(
-          e => `
-            <div class="education-card">
-              <div>
-                <h3>${e.program}</h3>
-                <span class="education-school">${e.school}</span>
-              </div>
-              <span class="education-dates">${e.dates}</span>
-              <p class="education-detail">${e.detail}</p>
-            </div>
-          `
-        ).join("")}
-      </div>
-    </div>
-
-    <div class="about-learning">
-      <h2>What I'm Learning Right Now</h2>
-      <div class="learning-grid">
-        ${LEARNING.map(
-          l => `
-            <div class="learning-card">
-              <i class="fa-solid ${l.icon}"></i>
-              <h3>${l.title}</h3>
-              <p>${l.detail}</p>
-            </div>
-          `
-        ).join("")}
-      </div>
-    </div>
-
-    <div class="about-skills">
-      <h2>Technical Skills &amp; Technologies</h2>
-      ${SKILL_GROUPS.map(
-        group => `
-          <h3>${group.title}</h3>
-          <div class="skill-pill-row">${skillPills(group.skills)}</div>
-        `
-      ).join("")}
-    </div>
-
-    <div class="about-project">
-      <h2>About Cinemetrics</h2>
-      <img class="about-project-hero-img" src="${cinemetricsScreenshot}" alt="Cinemetrics home page" loading="lazy" />
-      <p>
-        Cinemetrics is a cinematic data hub that tracks movie releases, box
-        office trends, and community engagement. Built as a
-        <strong>full-stack SPA</strong>, it showcases strong engineering
-        fundamentals and real production-ready features.
-      </p>
-      <ul class="about-accomplishments">
-        ${ACCOMPLISHMENTS.map(a => `<li><i class="fa-solid fa-circle-check"></i> ${a}</li>`).join("")}
-      </ul>
-
-      <h3>Things I'm Proud Of</h3>
-      <div class="about-highlights">
-        ${HIGHLIGHTS.map(
-          h => `
-            <div class="about-highlight-card">
-              <span class="about-highlight-stat">${h.stat}</span>
-              <span class="about-highlight-label">${h.label}</span>
-            </div>
-          `
-        ).join("")}
-      </div>
-      <p>
-        This project demonstrates my ability to architect, develop, deploy, and
-        maintain complete applications from scratch — all while applying the
-        same precision and analytical mindset I bring from my background in
-        finance and accounting.
-      </p>
-    </div>
-
-    <div class="about-other-project">
-      <h2>Other Projects</h2>
-
-      <div class="project-card">
-        <img class="project-card-img" src="${portfolioScreenshot}" alt="jamesnguyen.netlify.app portfolio site" loading="lazy" />
-        <div class="project-card-body">
-          <h3>Personal Portfolio</h3>
+    <section class="band">
+      ${sectionHead({ title: "About Cinemetrics" })}
+      <div class="pair pair--media">
+        <img class="shot" src="${cinemetricsScreenshot}" alt="Cinemetrics home page" loading="lazy" />
+        <div class="prose">
           <p>
-            My main site — background, work, projects, and short lessons on
-            finance automation and AI workflows. Built with Astro.
-          </p>
-          <a class="about-cta" href="https://jamesnguyen.netlify.app/" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-user"></i> View Portfolio
-          </a>
-        </div>
-      </div>
-
-      <div class="project-card">
-        <div class="project-card-body">
-          <h3>Bait &amp; Switch — Midwest Angler's Log</h3>
-          <p>
-            A fishing app for the St. Louis / Metro East area: a live interactive
-            map of nearby lakes, rivers, and ponds with real-time conditions
-            (wind, pressure, moonrise and sunset), a species catalog, gear
-            tracking, tournaments, a catch feed, and a 7-day trip planner.
-          </p>
-          <a class="about-cta" href="https://bait-and-switch-jamesmnguyen704s-projects.vercel.app/" target="_blank" rel="noopener noreferrer">
-            <i class="fa-solid fa-location-dot"></i> View Bait &amp; Switch
-          </a>
-        </div>
-      </div>
-
-      <div class="project-card">
-        <div class="project-card-body">
-          <h3>Operations Automation Platform <span class="project-private-tag">Private</span></h3>
-          <p>
-            A local-first back-office control plane built around a staged
-            pipeline — intake, normalization, loading, reconciliation, and
-            publication — that turns messy exports and documents into a
-            traceable, evidence-backed workflow. Sensitive outputs are always
-            staged for human approval, never auto-committed.
+            Cinemetrics started as my Savvy Coders capstone. It tracks movies, TV, games and what people are
+            saying about them, with its own accounts, comments, API and database.
           </p>
           <p>
-            Current focus: role-scoped AI assistants that coordinate through
-            explicit approvals instead of free-for-all access, and data
-            "contracts" that catch a stale table pretending to be fresh.
+            At work I build internal operations tools as the only developer, on a private, local-first platform
+            that turns scattered exports, statements and documents into a process you can trace.
           </p>
+          <ul class="bullets">${ACCOMPLISHMENTS.map(a => `<li>${a}</li>`).join("")}</ul>
         </div>
       </div>
-    </div>
+      <dl class="stats">
+        ${HIGHLIGHTS.map(h => `<div><dt class="num">${h.stat}</dt><dd>${h.label}</dd></div>`).join("")}
+      </dl>
+    </section>
 
-    <div class="about-closing">
-      <p>Thanks for exploring my work — I'm excited to keep building, scaling Cinemetrics, and growing as a developer. LinkedIn, GitHub, and my portfolio are up top if you'd like to connect.</p>
-    </div>
-  </section>
+    <section class="band">
+      ${sectionHead({ title: "Experience" })}
+      <ol class="entries">${EXPERIENCE.map(job).join("")}</ol>
+    </section>
+
+    <section class="band">
+      ${sectionHead({ title: "Education" })}
+      <ol class="entries">${EDUCATION.map(school).join("")}</ol>
+    </section>
+
+    <section class="band">
+      ${sectionHead({ title: "Learning now" })}
+      <div class="trio">
+        ${LEARNING.map(l => `<article class="panel"><h3 class="panel__title">${l.title}</h3><p>${l.detail}</p></article>`).join("")}
+      </div>
+    </section>
+
+    <section class="band">
+      ${sectionHead({ title: "Skills" })}
+      <dl class="facts facts--wide">
+        ${SKILL_GROUPS.map(g => `<div><dt>${g.title}</dt><dd>${g.skills.join(", ")}</dd></div>`).join("")}
+      </dl>
+    </section>
+
+    <section class="band">
+      ${sectionHead({ title: "Other projects" })}
+      <div class="trio">
+        <article class="panel">
+          <img class="shot" src="${portfolioScreenshot}" alt="jamesnguyen.netlify.app home page" loading="lazy" />
+          <h3 class="panel__title">Personal portfolio</h3>
+          <p>My main site: background, work, projects, and short lessons on finance automation and AI workflows. Built with Astro.</p>
+          <a class="btn btn--small" href="https://jamesnguyen.netlify.app/" ${EXTERNAL}>Open the portfolio</a>
+        </article>
+        <article class="panel">
+          <h3 class="panel__title">Bait &amp; Switch</h3>
+          <p>A fishing app for the St. Louis and Metro East area: a live map of nearby lakes, rivers and ponds with wind, pressure, moonrise and sunset, a species catalog, gear, tournaments, a catch feed and a 7-day trip planner.</p>
+          <a class="btn btn--small" href="https://bait-and-switch-jamesmnguyen704s-projects.vercel.app/" ${EXTERNAL}>Open Bait &amp; Switch</a>
+        </article>
+        <article class="panel">
+          <h3 class="panel__title">Operations automation platform (private)</h3>
+          <p>A local-first back office built in stages, from intake to reconciliation to publishing, that turns messy exports and documents into a process with evidence behind it. Sensitive output always waits for a person to approve it.</p>
+          <p>Current focus: AI assistants with limited roles that go through explicit approvals, and checks that catch out-of-date data.</p>
+        </article>
+      </div>
+    </section>
+  </main>
 `;

@@ -1,40 +1,25 @@
 // File: views/login.js
-// Purpose: Login view — renders the login form. Submit handler lives in index.js.
-// Notes: IDs must match the handler in index.js (#loginForm, #loginId, #password, #authMsg).
-
+// Purpose: Log in form. Submit handling lives in index.js (attachLoginHandler).
 import html from "html-literal";
+import { pageHead } from "./_ui";
 
-export default state => html`
-  <section class="auth-page">
-    <h1 class="auth-title">${state.header || "Login"}</h1>
-
-    <form id="loginForm" class="auth-form" novalidate>
-      <label for="loginId">Username or Email</label>
-      <input
-        type="text"
-        id="loginId"
-        autocomplete="username"
-        required
-        placeholder="Enter username or email"
-      />
-
-      <label for="password">Password</label>
-      <input
-        type="password"
-        id="password"
-        autocomplete="current-password"
-        required
-        placeholder="Enter your password"
-      />
-
-      <p id="authMsg" class="auth-msg" role="alert" aria-live="polite"></p>
-
-      <button type="submit" class="auth-btn">Login</button>
-    </form>
-
-    <p class="auth-switch">
-      No account yet?
-      <a href="/signup" data-navigo>Sign up</a>
-    </p>
-  </section>
+export default () => html`
+  <main class="page" id="main" tabindex="-1">
+    ${pageHead({ wall: true, title: "Log in", note: "Comment, rate movies and keep track of what you've watched." })}
+    <section class="band band--narrow">
+      <form id="loginForm" class="panel form" novalidate>
+        <label class="field">
+          <span>Username or email</span>
+          <input type="text" id="loginId" autocomplete="username" required />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <input type="password" id="password" autocomplete="current-password" required />
+        </label>
+        <p id="authMsg" class="auth-msg" role="alert" aria-live="polite"></p>
+        <button type="submit" class="btn btn--main">Log in</button>
+        <p class="form__foot">No account yet? <a href="/signup" data-navigo>Sign up</a></p>
+      </form>
+    </section>
+  </main>
 `;

@@ -12,6 +12,73 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## One look on every page + movie links, spoiler shield, dates (2026-12-24, PR #78, branch `feat/site-revamp`)
+
+Contains the tracker below (PR #77), so merging #78 covers both.
+
+- **Goal:** James: "every single page needs to be revamped because they all look
+  weird and don't match", plus new things to see.
+- **How it's built now:** `docs/architecture.md`, "Front end: one look, shared
+  pieces". Why: `docs/decisions.md`, 2026-12-24.
+- **Server code changed too**, so a merge deploys Render as well as Netlify:
+  "Highest rated" needs 500 votes; a film in theaters *and* on a service says
+  both; "If you liked this" uses TMDB recommendations; popular TV is US
+  streamable shows only; Nielsen titles are ranked by minutes; two hardware feeds
+  that weren't about games are gone.
+- **An outside review** by a separate agent that didn't build it found 22
+  problems. Fixed here except the two under "Open".
+- **Tests run:** 37 visitor tasks and 30 rechecks of the review in desktop Chrome
+  (13 pages at 320 to 1920px, nine phone sizes, tablet pop-ups, 200% text, the
+  API blocked, planted code). 23 front-end tests. Server tests that need no
+  database pass, including new ones for the changes above against a stand-in for
+  TMDB.
+- **Not tested:** a real phone or TV remote; Safari or Firefox; anything that
+  needs the database (login, comments, ratings), which is off; the server changes
+  against live TMDB data.
+- **Open:**
+  1. The shared password for the character accounts is readable in
+     `docs/bot-comments-handoff.md` and `server/scripts/bot-comments.js`. Change
+     it before the database comes back, move it to an environment variable, and
+     take it out of both files. Git history keeps the old one.
+  2. A shared movie link previews as the general site. Per-movie previews need a
+     Netlify Edge Function.
+  3. Three games in the library have no cover: Grand Theft Auto VI, Gears of War:
+     E-Day, The Legend of Zelda: Ocarina of Time.
+
+## Road to Secret Wars tracker + one set of sizes (2026-12-23, branch `feat/road-to-secret-wars`)
+
+- **Goal:** turn the Marvel page's "Road to Secret Wars" into a checklist people
+  come back to, and make phone and desktop look like the same site.
+- **Files:**
+  - New: `views/_roadData.js` (titles and maths, pure), `views/_road.js`
+    (markup), `services/road.js` (saved ticks), `views/_roadData.test.js`,
+    `layout.css`.
+  - Edited: `views/marvel.js`, `views/home.js`, `views/games.js`, `index.js`,
+    `services/api.js`, `package.json` (build script), `marvel-theme.css`,
+    `index.html` (one `<link>`), `README.md`, docs. No server code, and
+    `style.css` is untouched.
+- **Home shows movies and games:** two rows, "Movies in theaters" and "Games on
+  the shelf", in the same card shape. The movies row uses `now_playing`, which
+  Home already fetched and never showed.
+- **Game covers come from the website now.** `npm run build` copies
+  `Assets/game-covers` and `Assets/console-logos` into `dist/`. Before, they came
+  from the API host, which has been running pre-Oct-18 code without them, so
+  every cover on the live site was broken.
+- **Replaced on the Marvel page:** the "Catch up before Doomsday" card and the
+  three date cards. The same list and dates are in the tracker.
+- **Tests run:** 7/7 in `views/_roadData.test.js`; the 26 server tests that need
+  no database pass. The database-backed ones were not run.
+- **Confirmed in a browser** (production build, live API responses replayed):
+  ticking, unticking, whole phases, both lists, reload, blocked storage and
+  keyboard, at 390px and 1366px. All 12 pages checked at 360, 390, 768, 1366 and
+  1920px after scrolling to the bottom with every picture loaded: nothing runs
+  off the screen and no picture is broken. A first pass missed that Games ran
+  off a phone's right side, because it measured before the lazy covers loaded.
+  `/big-screen` is unchanged except that its game covers and console logos load.
+- **Known limitations:** checked in desktop Chrome's phone mode, not on a real
+  phone. Ticks don't sync between devices. Daredevil: Born Again season 3 is
+  listed as "Expected March 2027" and joins the count once it has a `date`.
+
 ## Big Screen — TV mode + Android TV tile (2026-12-04, working tree only, NOT committed)
 
 Full detail, research, capability matrix, roadmap and TV instructions:

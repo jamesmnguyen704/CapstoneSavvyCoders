@@ -1,36 +1,27 @@
 // File: components/navItems.js
-// Purpose: Data and small helpers for building nav links and the mobile menu.
-// Notes: Keeps nav item data centralized so the nav component stays simple.
+// Purpose: The site's pages, once, for the top menu and the footer.
 import html from "html-literal";
 
-export default function navItem(item) {
+export default function navItem(item, path) {
+  const here = path === item.url;
   return html`
     <li>
-      <a data-navigo href="${item.url}">
-        ${item.text}
-      </a>
+      <a data-navigo href="${item.url}"${here ? ' aria-current="page"' : ""}>${item.text}</a>
     </li>
   `;
 }
 
-// Top nav — slimmed so the Cinemetrics logo handles Home, and About
-// lives in the footer (freeing space up top).
 export const navItemsData = [
   { url: "/tv", text: "TV" },
-  { url: "/theaters", text: "Theater" },
+  { url: "/theaters", text: "Theaters" },
   { url: "/marvel", text: "Marvel" },
   { url: "/games", text: "Games" },
-  { url: "/my-list", text: "About" },
-  { url: "/hot-takes", text: "Hot Takes" }
+  { url: "/hot-takes", text: "Hot Takes" },
+  { url: "/my-list", text: "My List" },
+  { url: "/about", text: "About" }
 ];
 
-export const logo = {
-  text: "Cinemetrics",
-  href: "/"
-};
-
 export const mobileMenu = {
-  iconClass: "fa-solid fa-bars",
   menuId: "menu-icon",
   navLinksId: "nav-links"
 };

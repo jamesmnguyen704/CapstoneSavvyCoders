@@ -1,169 +1,85 @@
 // File: views/tv.js
-// Purpose: TV & Streaming — browse shows by streaming service on the left,
-//          with the combined TV + streaming news wire on the right.
-// Notes: Mirrors the Games page layout (65/35). Provider chips call
-//        /tv/providers, which is TMDB discover/tv filtered by watch provider.
+// Purpose: TV & Streaming page: what's popular on each service, then the TV wire.
+// Notes:   Data and the service filter live in index.js (attachTvHandlers).
 import html from "html-literal";
-import { escapeAttr, availabilityIcon } from "./_cards";
+import { availabilityIcon } from "./_cards";
+import { esc, pageHead, pickArt, ratingBadge, sectionHead } from "./_ui";
+import { wire } from "./_wire";
+import { aboutTvShows } from "../services/newsFilter";
 
-function relativeTime(iso) {
-  const t = new Date(iso).getTime();
-  if (Number.isNaN(t)) return "";
-  const mins = Math.round((Date.now() - t) / 60000);
-  if (mins < 60) return `${Math.max(mins, 1)}m ago`;
-  const hrs = Math.round(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.round(hrs / 24)}d ago`;
-}
+const TMDB_IMG = "https://image.tmdb.org/t/p";
 
 function showCard(show) {
-  const poster = show.poster_path
-    ? `https://image.tmdb.org/t/p/w300${show.poster_path}`
-    : null;
+  const poster = show.poster_path ? esc(show.poster_path) : null;
   const year = (show.first_air_date || "").slice(0, 4);
-  const rating =
-    typeof show.vote_average === "number" && show.vote_average > 0
-      ? show.vote_average.toFixed(1)
-      : null;
+  const meta = show.measured ? `<span class="num">#${show.rank}</span> this week` : year;
 
   return `
-    <article class="show-card" data-show-id="${show.id}">
-      <div class="show-poster-wrap">
+    <article class="tile">
+      <div class="tile__art">
         ${
           poster
-            ? `<img class="show-poster" src="${poster}" alt="${escapeAttr(show.name)}" loading="lazy" />`
-            : `<div class="show-poster show-poster--placeholder" aria-hidden="true">📺</div>`
+            ? `<img src="${TMDB_IMG}/w342${poster}" srcset="${TMDB_IMG}/w185${poster} 185w, ${TMDB_IMG}/w342${poster} 342w"
+                 sizes="(max-width: 640px) 45vw, 200px" alt="" loading="lazy" />`
+            : `<span class="tile__blank" aria-hidden="true">${esc(show.name)}</span>`
         }
-        <div class="show-badges">
-          ${show.measured ? `<span class="show-badge show-badge--measured" title="Real measured viewing minutes this week (Nielsen)">#${show.rank} this week</span>` : ""}
-          ${year ? `<span class="show-badge">${year}</span>` : ""}
-          <div class="show-badge-row">
-            ${rating ? `<span class="show-badge show-badge--rating">★ ${rating}</span>` : ""}
-            ${availabilityIcon(show)}
-          </div>
-        </div>
+        <a class="tile__open" href="/show/${show.id}" data-show-id="${show.id}" aria-label="${esc(show.name)}"></a>
+        <span class="tile__top">${ratingBadge(show.vote_average)}${availabilityIcon(show)}</span>
       </div>
-      <h3 class="show-title">${escapeAttr(show.name)}</h3>
+      <h3 class="tile__title">${esc(show.name)}</h3>
+      ${meta ? `<p class="tile__meta"${show.measured ? ` title="Measured viewing minutes this week (Nielsen)"` : ""}>${meta}</p>` : ""}
     </article>
   `;
 }
 
 function providerChips(state) {
-  const chips = [{ id: "all", name: "All Shows" }].concat(state.providers || []);
-  return chips
-    .map(
-      p => `
-      <button
-        type="button"
-        class="tv-chip${String(p.id) === String(state.provider) ? " tv-chip--active" : ""}"
-        data-tv-provider="${escapeAttr(p.id)}"
-      >${escapeAttr(p.name)}</button>`
-    )
+  return [{ id: "all", name: "All services" }, ...(state.providers || [])]
+    .map(p => {
+      const on = String(p.id) === String(state.provider);
+      return `<button type="button" class="chip tv-chip${on ? " is-on" : ""}" aria-pressed="${on}" data-tv-provider="${esc(p.id)}">${esc(p.name)}</button>`;
+    })
     .join("");
 }
 
-function showRow(label, shows, note = "") {
+function row(title, shows, note = "") {
   if (!shows || !shows.length) return "";
-  return `
-    <section class="tv-row">
-      <h2 class="tv-row-head">
-        ${escapeAttr(label)}
-        ${note ? `<span class="tv-row-count">${escapeAttr(note)}</span>` : ""}
-      </h2>
-      <div class="show-grid">${shows.map(showCard).join("")}</div>
-    </section>
-  `;
+  return `${sectionHead({ title: esc(title), note: esc(note) })}<div class="tiles">${shows.map(showCard).join("")}</div>`;
 }
 
-function newsItem(a) {
-  const when = a.publishedAt ? relativeTime(a.publishedAt) : "";
-  return `
-    <a class="gnews-item" href="${escapeAttr(a.url)}" target="_blank" rel="noopener noreferrer">
-      ${
-        a.image
-          ? `<img class="gnews-thumb" src="${escapeAttr(a.image)}" alt="" loading="lazy" />`
-          : `<span class="gnews-thumb gnews-thumb--placeholder" aria-hidden="true">📺</span>`
-      }
-      <span class="gnews-body">
-        <span class="gnews-title">${escapeAttr(a.title)}</span>
-        <span class="gnews-meta">${escapeAttr(a.source)}${when ? ` · ${when}` : ""}</span>
-      </span>
-    </a>
-  `;
-}
-
-function tvNewsPanel(state) {
-  const items = state.news || [];
-  return `
-    <h2 class="gnews-head">
-      TV &amp; Streaming News
-      <span class="gnews-sub">Prestige, streaming wars &amp; what just dropped</span>
-    </h2>
-    <div class="gnews-list">
-      ${
-        state.newsLoading
-          ? Array.from({ length: 8 })
-              .map(() => `<div class="gnews-item gnews-item--skeleton"><span class="skeleton gnews-skel"></span></div>`)
-              .join("")
-          : items.length
-            ? items.map(newsItem).join("")
-            : `<p class="gnews-empty">Couldn't load the TV wire right now.</p>`
-      }
-    </div>
-  `;
-}
-
-export function renderTvNews(state) {
-  const el = document.querySelector("#tvNews");
-  if (el) el.innerHTML = tvNewsPanel(state);
-}
-
-// Re-renders just the show area when a service chip is picked.
-export function renderTvShows(state) {
-  const el = document.querySelector("#tvShows");
-  if (!el) return;
-  el.innerHTML = showsMarkup(state);
-}
-
-// Every tab answers the same question — what are people actually watching —
-// so both the "All Shows" view and each service tab render one popularity-
-// ordered grid rather than a stack of differently-sorted rows.
 function showsMarkup(state) {
   if (state.loading) {
-    return `<div class="show-grid">${Array.from({ length: 12 })
-      .map(() => `<div class="show-card"><div class="skeleton show-skeleton"></div></div>`)
-      .join("")}</div>`;
+    return `<div class="tiles">${Array.from({ length: 12 }, () => `<div class="tile"><div class="tile__art skeleton"></div><div class="skeleton tile__wait"></div></div>`).join("")}</div>`;
   }
-
+  if (state.failed) return `<p class="empty">The show list didn't load. Refresh in a minute to try again.</p>`;
   if (state.provider !== "all") {
     const svc = (state.providers || []).find(p => String(p.id) === String(state.provider));
-    if (!state.results.length) {
-      return `<p class="tv-empty">No shows found for that service.</p>`;
-    }
-    const measuredNote = state.measuredCount
-      ? `${state.measuredCount} from this week's real Nielsen chart, rest estimated`
-      : "Estimated — no Nielsen chart data for this service this week";
-    return showRow(`Most Watched on ${svc ? svc.name : "this service"}`, state.results, measuredNote);
+    if (!state.results.length) return `<p class="empty">No shows found for that service. Pick another one above.</p>`;
+    // Be honest about which numbers are real. Nielsen only publishes a real
+    // chart for a few services; the rest of the ranking is an estimate.
+    const note = state.measuredCount
+      ? `The first ${state.measuredCount} are ranked by US viewing minutes (Nielsen). The rest are what's popular on TMDB.`
+      : "What's popular on TMDB. Nielsen has no numbers for this service this week.";
+    return row(`Most watched on ${svc ? svc.name : "this service"}`, state.results, note);
   }
+  return row("Popular right now", state.popular, "On US streaming services");
+}
 
-  return showRow("Most Popular Right Now", state.popular, "Across every service");
+export function renderTvShows(state) {
+  const el = document.querySelector("#tvShows");
+  if (el) el.innerHTML = showsMarkup(state);
 }
 
 export default state => html`
-  <section class="tv-page">
-    <header class="tv-header">
-      <span class="tv-kicker">On the small screen</span>
-      <h1>TV &amp; Streaming</h1>
-      <p class="tv-subtitle">
-        What's on Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu and Peacock —
-        with the TV and streaming wire running alongside.
-      </p>
-      <div class="tv-chips" id="tvProviders">${providerChips(state)}</div>
-    </header>
-
-    <div class="tv-layout">
-      <div class="games-main" id="tvShows">${showsMarkup(state)}</div>
-      <aside class="games-news" id="tvNews">${tvNewsPanel(state)}</aside>
+  <main class="page" id="main" tabindex="-1">
+    ${pageHead({
+      title: "TV &amp; Streaming",
+      note: "What people are watching on Netflix, HBO Max, Prime Video, Disney+, Apple TV+, Hulu and Peacock.",
+      art: pickArt(state.popular),
+      tools: `<div class="chips" id="tvProviders" role="group" aria-label="Streaming service">${providerChips(state)}</div>`
+    })}
+    <section class="band" id="tvShows">${showsMarkup(state)}</section>
+    <div class="band">
+      ${wire((state.news || []).filter(aboutTvShows), { id: "tvNews", title: "TV news", loading: state.newsLoading })}
     </div>
-  </section>
+  </main>
 `;

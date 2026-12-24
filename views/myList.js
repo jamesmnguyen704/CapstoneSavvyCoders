@@ -1,174 +1,85 @@
 // File: views/myList.js
-// Purpose: "My List" page — now a tabbed surface combining the local watchlist
-//          and the About / bio content on a single route.
-// Notes:   Tab state lives in the URL (?tab=about). Clicking a tab swaps inner
-//          content without leaving the route. Bookmark toggles + watchlist
-//          change events still re-render the whole page from index.js.
+// Purpose: My List: movies saved on this device, plus the owner-only account
+//          panels (?tab=users, ?tab=bots).
+// Notes:   Saved movies live in localStorage (services/watchlist.js). About has
+//          its own page now; index.js sends old ?tab=about links there.
 
 import html from "html-literal";
 import { listWatchlist } from "../services/watchlist.js";
-import aboutMe from "./aboutMe.js";
 import { movieCard } from "./_cards";
+import { esc, pageHead, posterUrl } from "./_ui";
 
-// Watchlist items are a compact localStorage projection (id, title,
-// poster_path, year, vote_average) — reshape to the {release_date} field
-// movieCard() expects so this list renders the same card everyone else sees.
-// The bookmark button itself needs no special "remove" variant: the click
-// handler in index.js toggles on actual watchlist membership and
-// syncBookmarkButtons() re-syncs the filled/outline state after every
-// render, so the default movieCard() markup already ends up correct here.
+// Saved items are a compact copy (id, title, poster_path, year, vote_average).
+// Reshape to the field names movieCard() reads.
 function toCardMovie(item) {
   return { ...item, release_date: item.year ? `${item.year}-01-01` : "" };
 }
 
-function getActiveTab() {
-  if (typeof window === "undefined") return "list";
+function activeTab(showAdmin) {
   const tab = new URLSearchParams(window.location.search).get("tab");
-  if (tab === "list" || tab === "users" || tab === "bots") return tab;
-  // Default (no ?tab= param, i.e. clicking "My List" in the nav) lands on
-  // About first — the watchlist and admin panel are still one click away.
-  return "about";
+  return showAdmin && (tab === "users" || tab === "bots") ? tab : "list";
 }
 
-function tabBar(active, showAdmin) {
+function tabBar(active) {
+  const tab = (key, label) =>
+    `<button role="tab" type="button" class="chip mylist-tab${active === key ? " is-on" : ""}" data-tab="${key}" aria-selected="${active === key}">${label}</button>`;
+  return `<div class="chips" role="tablist" aria-label="My List sections">${tab("list", "My List")}${tab("users", "Visitors")}${tab("bots", "Character accounts")}</div>`;
+}
+
+function accounts(users) {
+  if (!users.length) return `<p class="empty">No accounts yet.</p>`;
   return `
-    <nav class="mylist-tabs" role="tablist" aria-label="My List sections">
-      <button
-        role="tab"
-        type="button"
-        class="mylist-tab ${active === "about" ? "mylist-tab--active" : ""}"
-        data-tab="about"
-        aria-selected="${active === "about"}"
-      >
-        <i class="fa-solid fa-user"></i> About
-      </button>
-      ${
-        showAdmin
-          ? `<button
-              role="tab"
-              type="button"
-              class="mylist-tab ${active === "bots" ? "mylist-tab--active" : ""}"
-              data-tab="bots"
-              aria-selected="${active === "bots"}"
-            >
-              <i class="fa-solid fa-robot"></i> Bots
-            </button>
-            <button
-              role="tab"
-              type="button"
-              class="mylist-tab ${active === "users" ? "mylist-tab--active" : ""}"
-              data-tab="users"
-              aria-selected="${active === "users"}"
-            >
-              <i class="fa-solid fa-lock"></i> Users
-            </button>`
-          : ""
-      }
-      <button
-        role="tab"
-        type="button"
-        class="mylist-tab ${active === "list" ? "mylist-tab--active" : ""}"
-        data-tab="list"
-        aria-selected="${active === "list"}"
-      >
-        <i class="fa-solid fa-bookmark"></i> My List
-      </button>
-    </nav>
-  `;
-}
-
-function usersPanel(users, { title, emptyLabel }) {
-  const rows = users.length
-    ? users
+    <ul class="admin-user-list">
+      ${users
         .map(
           u => `
-          <li class="admin-user-row">
-            ${
-              u.avatar
-                ? `<img src="${u.avatar}" alt="${u.username}" loading="lazy" />`
-                : `<span class="admin-user-avatar-fallback">${u.username.charAt(0).toUpperCase()}</span>`
-            }
-            <span class="admin-user-name">${u.username}</span>
-            <span class="admin-user-moviecount" title="Movies commented on">🎬 ${u.movieCount || 0}</span>
-            ${u.isCharacter ? `<span class="comment-character-badge">🎭 Character</span>` : `<span class="admin-user-real">Real user</span>`}
-            <span class="admin-user-date">${new Date(u.createdAt).toLocaleDateString()}</span>
-          </li>
-        `
-        )
-        .join("")
-    : `<li class="admin-user-row">${emptyLabel}</li>`;
-
-  return `
-    <header class="mylist-header">
-      <div>
-        <span class="news-kicker">Admin — Visible Only To You</span>
-        <h1>${title}</h1>
-        <p class="mylist-sub">${users.length} account${users.length === 1 ? "" : "s"} total.</p>
-      </div>
-    </header>
-    <ul class="admin-user-list">${rows}</ul>
-  `;
-}
-
-function listPanel() {
-  const items = listWatchlist();
-  const count = items.length;
-
-  return `
-    <header class="mylist-header">
-      <div>
-        <span class="news-kicker">Your Collection</span>
-        <h1>My List</h1>
-        <p class="mylist-sub">
+        <li class="admin-user-row">
           ${
-            count
-              ? `${count} saved ${count === 1 ? "movie" : "movies"} — stored locally on this device.`
-              : "Your watchlist is empty. Hit the bookmark on any movie to save it here."
+            u.avatar
+              ? `<img src="${esc(u.avatar)}" alt="" loading="lazy" />`
+              : `<span class="admin-user-avatar-fallback" aria-hidden="true">${esc(u.username.charAt(0).toUpperCase())}</span>`
           }
-        </p>
-      </div>
-    </header>
-
-    ${
-      count
-        ? `<section class="movies-grid mylist-grid">${items.map(item => movieCard(toCardMovie(item))).join("")}</section>`
-        : `
-          <div class="mylist-empty">
-            <div class="mylist-empty-icon" aria-hidden="true">
-              <i class="fa-regular fa-bookmark"></i>
-            </div>
-            <h2>Nothing saved yet</h2>
-            <p>Browse Home, Movies, or Marvel and tap the bookmark on any poster to build your list.</p>
-            <a href="/" data-navigo class="auth-btn">Browse movies</a>
-          </div>
-        `
-    }
-  `;
+          <span class="admin-user-name">${esc(u.username)}</span>
+          <span class="admin-user-moviecount">${u.movieCount || 0} movies</span>
+          <span class="admin-user-date">Joined ${new Date(u.createdAt).toLocaleDateString()}</span>
+        </li>`
+        )
+        .join("")}
+    </ul>`;
 }
 
 export default state => {
-  const adminUsers = Array.isArray(state.adminUsers) ? state.adminUsers : [];
-  const realUsers = adminUsers.filter(u => !u.isCharacter);
-  const botUsers = adminUsers.filter(u => u.isCharacter);
-  const showAdmin = adminUsers.length > 0;
-  const requested = getActiveTab();
-  const active = (requested === "users" || requested === "bots") && !showAdmin ? "list" : requested;
+  const everyone = Array.isArray(state.adminUsers) ? state.adminUsers : [];
+  const showAdmin = everyone.length > 0;
+  const active = activeTab(showAdmin);
+  const items = listWatchlist();
 
-  const panel =
-    active === "about"
-      ? aboutMe()
-      : active === "users"
-      ? usersPanel(realUsers, { title: "Real Users", emptyLabel: "No real users yet." })
-      : active === "bots"
-      ? usersPanel(botUsers, { title: "Character Bots", emptyLabel: "No bot accounts yet." })
-      : listPanel();
+  const people = active === "users" ? everyone.filter(u => !u.isCharacter) : active === "bots" ? everyone.filter(u => u.isCharacter) : null;
+  const note = people
+    ? `${people.length} account${people.length === 1 ? "" : "s"}. Only you can see this.`
+    : items.length
+      ? `${items.length} saved ${items.length === 1 ? "movie" : "movies"}, kept on this device. No account needed.`
+      : "Movies you save show up here. They stay on this device, no account needed.";
+
+  const pick = !people && items.length > 1 ? `<button type="button" class="btn btn--main" data-pick-one><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Pick one for me</button>` : "";
+
+  const posters = items.filter(i => i.poster_path).map(i => posterUrl(i.poster_path));
+
+  const body = people
+    ? accounts(people)
+    : items.length
+      ? `<div class="tiles">${items.map(i => movieCard(toCardMovie(i))).join("")}</div>`
+      : `
+        <div class="panel panel--center">
+          <h2 class="sec-title">Nothing saved yet</h2>
+          <p>Tap the bookmark on any movie poster to save it.</p>
+          <a class="btn btn--main" href="/" data-navigo>Browse movies</a>
+        </div>`;
 
   return html`
-    <section class="mylist-page">
-      ${tabBar(active, showAdmin)}
-      <div class="mylist-panel" data-panel="${active}">
-        ${panel}
-      </div>
-    </section>
+    <main class="page" id="main" tabindex="-1">
+      ${pageHead({ title: "My List", note, wall: posters.length > 4 ? posters : true, tools: `${showAdmin ? tabBar(active) : ""}${pick ? `<div class="btn-row">${pick}</div>` : ""}` })}
+      <section class="band">${body}</section>
+    </main>
   `;
 };

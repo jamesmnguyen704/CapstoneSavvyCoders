@@ -1,53 +1,30 @@
 // File: views/signup.js
-// Purpose: Signup view — renders the signup form. Submit handler lives in index.js.
-// Notes: IDs must match the handler in index.js (#signupForm, #username, #email, #password, #authMsg).
-
+// Purpose: Sign up form. Submit handling lives in index.js (attachSignupHandler).
 import html from "html-literal";
+import { esc, pageHead } from "./_ui";
 
 export default state => html`
-  <section class="auth-page">
-    <h1 class="auth-title">${state.header || "Create Account"}</h1>
-
-    <form id="signupForm" class="auth-form" novalidate>
-      <label for="username">Username</label>
-      <input
-        type="text"
-        id="username"
-        autocomplete="username"
-        value="${state.form?.username || ""}"
-        placeholder="Choose a username"
-        required
-      />
-
-      <label for="email">Email</label>
-      <input
-        type="email"
-        id="email"
-        autocomplete="email"
-        value="${state.form?.email || ""}"
-        placeholder="your@email.com"
-        required
-      />
-
-      <label for="password">Password</label>
-      <input
-        type="password"
-        id="password"
-        autocomplete="new-password"
-        value="${state.form?.password || ""}"
-        placeholder="Create a password (min 6 characters)"
-        minlength="6"
-        required
-      />
-
-      <p id="authMsg" class="auth-msg" role="alert" aria-live="polite"></p>
-
-      <button type="submit" class="auth-btn">Sign Up</button>
-    </form>
-
-    <p class="auth-switch">
-      Already have an account?
-      <a href="/login" data-navigo>Log in</a>
-    </p>
-  </section>
+  <main class="page" id="main" tabindex="-1">
+    ${pageHead({ wall: true, title: "Sign up", note: "An account lets you comment, rate movies and mark what you've watched. My List works without one." })}
+    <section class="band band--narrow">
+      <form id="signupForm" class="panel form" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input type="text" id="username" autocomplete="username" value="${esc(state.form?.username || "")}" required />
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="email" autocomplete="email" value="${esc(state.form?.email || "")}" required />
+        </label>
+        <label class="field">
+          <span>Password <small>At least 6 characters</small></span>
+          <input type="password" id="password" autocomplete="new-password" minlength="6" required />
+        </label>
+        <p id="authMsg" class="auth-msg" role="alert" aria-live="polite"></p>
+        <button type="submit" class="btn btn--main">Sign up</button>
+        <p class="form__foot">Your email is only for your account. <a href="/privacy" data-navigo>What's kept and why</a></p>
+        <p class="form__foot">Already have an account? <a href="/login" data-navigo>Log in</a></p>
+      </form>
+    </section>
+  </main>
 `;

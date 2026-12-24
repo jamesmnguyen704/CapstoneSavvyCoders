@@ -142,14 +142,13 @@ const GAMING_FEEDS = [
   { source: "Push Square",   url: "https://www.pushsquare.com/feeds/latest" },
   { source: "Pure Xbox",     url: "https://www.purexbox.com/feeds/latest" },
   { source: "ComingSoon",    url: "https://www.comingsoon.net/games/news/feed" },
-  // Hardware and adjacent tech — the console/game feeds above barely cover
-  // handhelds, GPUs, VR or storefront platform news.
+  // Hardware and adjacent tech. Tom's Hardware and Windows Central were dropped
+  // on 2026-12-24: their only feeds cover everything, so "Gaming news" ran
+  // stories about 3D printers and Xerox shares.
   { source: "Rock Paper Shotgun", url: "https://www.rockpapershotgun.com/feed" },
   { source: "The Verge",     url: "https://www.theverge.com/rss/games/index.xml" },
   { source: "Ars Technica",  url: "https://feeds.arstechnica.com/arstechnica/gaming" },
-  { source: "Tom's Hardware", url: "https://www.tomshardware.com/feeds/all" },
   { source: "Road to VR",    url: "https://www.roadtovr.com/feed/" },
-  { source: "Windows Central", url: "https://www.windowscentral.com/feeds/all" },
   { source: "Destructoid",   url: "https://www.destructoid.com/feed/" }
 ];
 const GAMING_GUARDIAN = {

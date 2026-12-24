@@ -6,7 +6,7 @@
 
 No React. No framework. Native ES modules, a hand-rolled component layer, and an Express API.
 
-[![Live Site](https://img.shields.io/badge/Live-capstonesavvycoders.netlify.app-ffd700?style=for-the-badge)](https://capstonesavvycoders.netlify.app/)
+[![Live Site](https://img.shields.io/badge/Live-capstonesavvycoders.netlify.app-e3171f?style=for-the-badge)](https://capstonesavvycoders.netlify.app/)
 [![Netlify](https://img.shields.io/badge/Frontend-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)](https://capstonesavvycoders.netlify.app/)
 [![Render](https://img.shields.io/badge/API-Render-46E3B7?style=for-the-badge&logo=render&logoColor=white)](https://capstonesavvycoders.onrender.com/status)
 
@@ -32,24 +32,26 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 
 |  | |
 |---|---|
-| 🎞️ **Movies** | Trending, popular and top-rated, with genre / year / rating / sort filters, plus a movie-news wire (12 RSS sources + The Guardian) right on the home page |
-| 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock — with its own news rail alongside |
-| 🎟️ **In Theaters** | Enter a ZIP → what's playing + the closest cinemas within 25 miles |
-| 🎮 **Games** | What's on the radar, a 16-feed gaming wire, and a personal library with cover art |
+| 🎞️ **Movies** | Trending, popular and top-rated, with genre / year / rating / sort filters, plus a movie-news wire (12 RSS sources + The Guardian) right on the home page. Every movie has its own link (`/movie/872585`) to share |
+| 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock — with details, cast and where to stream each show (`/show/1396`), and its own news |
+| 🎟️ **In Theaters** | What's playing nationwide, and ticket links near you once you enter a ZIP. No location is looked up until you do |
+| 📅 **Coming up** | Movies and games on one dated list, with the days left and a button that adds the date to your calendar |
+| 🙈 **Spoiler shield** | Headlines about a film that just opened are left out of the news until you ask for them. On by default, one switch for the whole site |
+| 🎮 **Games** | What's coming next, a 14-feed gaming wire, and a personal library with cover art, plus a row on the home page next to what's in theaters |
 | 📍 **Where to watch** | A streaming-provider badge (or a theater icon) right on the poster, batched and cached so it doesn't cost a TMDB call per card |
 
 **Track**
 
 |  | |
 |---|---|
-| 🔖 **My List** | Watchlist saved to `localStorage`, no account required |
+| 🔖 **My List** | Watchlist saved to `localStorage`, no account required, with a "Pick one for me" button for nights nobody can choose |
 | ⭐ **Ratings & Watched** | A native 1-10 rating and "Mark Watched" per movie for signed-in users — Cinemetrics' own community score, kept visibly separate from TMDB's |
 
 **Discuss**
 
 |  | |
 |---|---|
-| 🦸 **Marvel** | A live countdown to *Avengers: Doomsday*, its 35-strong cast, and the full MCU by phase |
+| 🦸 **Marvel** | The Road to Secret Wars: tick off what you've watched from an 18-title short list or all 63 MCU films and shows, and see what's next, how many days are left and the pace to finish in time. Plus *Doomsday*'s cast and the full MCU by phase |
 | 🎭 **Marvel Comments** | 72 fan-made Marvel character accounts post in-character, fact-grounded comments on real movies — each voice researched and kept distinct, not interchangeable one-liners |
 | 🔥 **Hot Takes** | Two separate leaderboards: real human discussion, and the character threads — never blended, so one can't be mistaken for the other |
 
@@ -71,15 +73,15 @@ The movie/Marvel news wires above are public and visible to every visitor. Behin
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/tv.jpg" alt="TV and Streaming" /><br /><sub><b>TV & Streaming</b> — browse by service, news rail alongside</sub></td>
-<td width="50%"><img src="docs/screenshots/theaters.jpg" alt="In Theaters" /><br /><sub><b>In Theaters</b> — ZIP lookup, ticket links, nearest cinemas</sub></td>
+<td width="50%"><img src="docs/screenshots/tv.jpg" alt="TV and Streaming" /><br /><sub><b>TV & Streaming</b>: browse by service</sub></td>
+<td width="50%"><img src="docs/screenshots/theaters.jpg" alt="In Theaters" /><br /><sub><b>In Theaters</b>: what's playing, ticket links, dates to come</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/games.jpg" alt="Games library" /><br /><sub><b>The Library</b> — game collection with per-console rigs</sub></td>
-<td width="50%"><img src="docs/screenshots/news.jpg" alt="News" /><br /><sub><b>Movie News</b> — magazine layout across 12 sources, now a section on the home page rather than its own route</sub></td>
+<td width="50%"><img src="docs/screenshots/games.jpg" alt="Games library" /><br /><sub><b>Games</b>: what's coming next and the library</sub></td>
+<td width="50%"><img src="docs/screenshots/news.jpg" alt="News" /><br /><sub><b>Movie news</b> on the home page, with the spoiler shield on</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/screenshots/detail-modal.jpg" alt="Movie detail modal" /><br /><sub><b>Detail modal</b> — certification, cast, crew, where to watch, and scored reviews</sub></td>
+<td colspan="2"><img src="docs/screenshots/detail-modal.jpg" alt="Movie detail modal" /><br /><sub><b>Movie details</b>: where to watch, cast, crew and scored reviews, on its own link</sub></td>
 </tr>
 </table>
 
@@ -87,7 +89,7 @@ The movie/Marvel news wires above are public and visible to every visitor. Behin
 <img src="docs/screenshots/mobile-home.jpg" alt="Mobile home" width="32%" />
 <img src="docs/screenshots/mobile-games.jpg" alt="Mobile games" width="32%" />
 <br />
-<sub>Verified on 11 devices — iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7, Z Fold 7</sub>
+<sub>Layout checked at the screen sizes of iPhone 15/16/17, Pixel 8/9/10, Galaxy S24, Z Flip 7 and Z Fold 7</sub>
 </div>
 
 ---
@@ -126,7 +128,9 @@ The movie/Marvel news wires above are public and visible to every visitor. Behin
 ├── views/            # one module per page, returns an HTML string
 ├── store/            # per-view state objects
 ├── components/       # header, nav, main, footer
-├── services/api.js   # every backend call in one place
+├── style.css         # the whole look: tokens, page header, tiles, news, panels
+├── panels.css        # pop-ups, comments, toasts, the Marvel tracker
+├── services/         # api.js (every backend call), overlays, spoilers, calendar, saved lists
 ├── docs/             # project status, architecture, decision log, AI research findings, bot-content handoff
 ├── AGENTS.md         # shared rules for any AI system working on this repo
 ├── CLAUDE.md         # Claude Code's own entry point — read this first in a new session
@@ -193,6 +197,7 @@ Open **http://localhost:1234**.
 
 ```bash
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
+node --test views/*.test.js services/*.test.js   # no database or .env needed
 ```
 
 `--test-concurrency=1` is required — several test files share one isolated test database and race each other under the runner's default concurrent execution. `DOTENV_PATH` is only needed for the tests that touch MongoDB; pure-logic tests run without it.
@@ -298,9 +303,9 @@ curl -i http://localhost:3000/status     # API health
 
 - [x] ~~Personal ratings and reviews — a real "Cinemetrics Score"~~ — shipped, kept separate from TMDB's own score
 - [x] ~~Browse-by-provider for movies, not just TV~~ — shipped for both, batched and cached
-- [ ] TV show detail modal (`/tv/:id/details` is built and waiting on a UI)
+- [x] ~~TV show details~~: shipped, on its own link too
 - [ ] Metascore + Rotten Tomatoes scores via OMDb
-- [ ] Real person/cast pages (TMDB's `combined_credits`) — clicking an actor currently dead-ends
+- [ ] Real person/cast pages with their own link (today an actor opens as a pop-up)
 - [ ] Franchise/collection pages for non-Marvel series (TMDB already has this data)
 - [ ] "On my services" personalized filtering, now that watch-provider data exists
 - [ ] Live Steam playtime on the Games page

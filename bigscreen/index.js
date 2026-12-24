@@ -80,7 +80,7 @@ export function mountBigScreen({ navigate } = {}) {
   if (S) return; // already mounted (e.g. popstate re-resolving the same URL)
   const root = document.querySelector("#root");
   document.documentElement.classList.add("bs-active");
-  document.title = "Big Screen — Cinemetrics";
+  document.title = "Big Screen | Cinemetrics";
 
   const params = new URLSearchParams(location.search);
   const ambientSecs = Number(params.get("ambient"));
@@ -122,6 +122,14 @@ export function mountBigScreen({ navigate } = {}) {
   listen(S.el, "click", onClick);
   listen(S.el, "wheel", onWheel, { passive: true });
   listen(window, "mousemove", onMouseMove, { passive: true });
+
+  // A TV layout is unreadable on a phone. Say so and offer the way back.
+  if (window.innerWidth < 900) {
+    const note = document.createElement("div");
+    note.className = "bs-small";
+    note.innerHTML = `<p>Big Screen is made for TVs. Open this page on a TV or a computer.</p><a href="/">Go to the regular site</a>`;
+    S.el.appendChild(note);
+  }
 
   if (!/Android/i.test(navigator.userAgent)) {
     setTimeout(() => toast("Arrow keys to browse · Enter to select · Esc to go back", 5000), 1200);

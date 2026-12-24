@@ -1,120 +1,136 @@
 // File: views/home.js
-// Purpose: Home page — hero slider + the "Browse All" filter/grid section
-//          (Trending/Popular/Top Rated are now just sort options there,
-//          instead of three separate duplicate rows below the hero).
-//          "Now Playing in U.S. Theaters" lives on its own /theaters page,
-//          where it pairs with the ZIP lookup and nearby-cinema list.
-// Notes: Uses state populated by the router (fetchHomeData + fetchTopRated).
+// Purpose: Home: featured films, the Marvel countdown, what's in theaters, the
+//          games shelf, dates to look forward to, the full movie browser, news.
+// Notes:   State comes from the router. The picker and its timer are in
+//          index.js (attachHomeHero).
 
 import html from "html-literal";
-import placeholderPoster from "url:../Assets/images/placeholder-poster.jpg";
 import { browseAllSection } from "./movies";
-import { movieNewsSection } from "./news";
-import { escapeAttr } from "./_cards";
+import { escapeAttr, movieCard } from "./_cards";
+import { comingUpSection } from "./_comingUp";
+import { LIBRARY_SIZE, gameCard, shelfGames } from "./games";
 import { dayLabel, filmState, viewerRegion } from "./_marvelData";
+import { roadStrip, roadSummary } from "./_road";
+import { pageHead, sectionHead } from "./_ui";
+import { wire } from "./_wire";
+import { aboutTheScreen } from "../services/newsFilter";
+import { readRoad } from "../services/road";
 
-// "Playing in theaters" vs "Now streaming on Netflix" — the backend tags each
-// trending title by checking TMDB's now_playing list and watch providers.
-function availabilityBadge(movie) {
+const TMDB_IMG = "https://image.tmdb.org/t/p";
+
+// "Playing in theaters" or "Streaming on Netflix". The backend tags each
+// trending title from TMDB's now-playing list and watch providers.
+function whereToWatch(movie) {
   const a = movie.availability;
   if (!a || !a.type) return "";
-  const logo = a.logo
-    ? `<img class="hero-avail-logo" src="${a.logo}" alt="" aria-hidden="true" />`
-    : "";
-  return `
-    <span class="hero-avail" data-type="${escapeAttr(a.type)}">
-      ${a.type === "theaters" ? `<i class="fa-solid fa-film" aria-hidden="true"></i>` : logo}
-      ${escapeAttr(a.label)}
-    </span>
-  `;
+  const logo = a.logo ? `<img src="${escapeAttr(a.logo)}" alt="" />` : "";
+  return `<p class="hero__where">${a.type === "theaters" ? "" : logo}${escapeAttr(a.label)}</p>`;
 }
 
-// Marvel spotlight: counts down to Avengers: Doomsday in the viewer's region
-// (US date, labelled, where we have no confirmed regional date). Once Doomsday
-// is out it hands over to Avengers: Secret Wars. Dates: views/_marvelData.js.
-function marvelSpotlight(now = new Date()) {
-  const region = viewerRegion();
-  const dd = filmState("doomsday", now, region);
-  const sw = filmState("secretWars", now, region);
-  const next = dd.state === "UPCOMING" ? { key: "doomsday", s: dd } : { key: "secretWars", s: sw };
-  const title = next.key === "doomsday" ? "Avengers: Doomsday" : "Avengers: Secret Wars";
-  const rel = next.s.release;
-  const when = rel ? dayLabel(rel.date) : "TBA";
-  // "(UK date)" for a regional date, "(US date)" when falling back to the US.
-  const regionNote = rel && (rel.region !== "US" || rel.isFallback) ? ` (${rel.regionName} date)` : "";
-  const upcoming = next.s.state === "UPCOMING";
-  const days = next.s.clockDays; // same rule as the /marvel hero clock
-  const sub =
-    next.key === "doomsday"
-      ? `In theaters ${when}${regionNote}. Catch up on the MCU before it lands.`
-      : `Doomsday is out. The Multiverse Saga finale arrives ${when}${regionNote}.`;
+function heroSlide(movie, i) {
+  const art = escapeAttr(movie.backdrop_path);
   return `
-    <a class="mv-spotlight" href="/marvel" data-navigo aria-label="Open the Marvel hub">
-      <span class="mv-spotlight__count" aria-hidden="true">
-        <span class="mv-spotlight__num">${upcoming ? (days >= 1 ? days : "&lt;1") : "OUT"}</span>
-        <span class="mv-spotlight__unit">${upcoming ? (days === 1 || days < 1 ? "DAY" : "DAYS") : "NOW"}</span>
-      </span>
-      <span class="mv-spotlight__text">
-        <span class="mv-spotlight__kicker">Marvel Studios · Cinemetrics Marvel Hub</span>
-        <span class="mv-spotlight__title">${title}</span>
-        <span class="mv-spotlight__sub">${sub}</span>
-      </span>
-      <span class="mv-spotlight__cta">Road to Secret Wars →</span>
-    </a>
-  `;
+    <article class="hero__slide" data-hero-slide${i === 0 ? "" : " hidden"}>
+      <img class="hero__art" src="${TMDB_IMG}/w1280${art}"
+        srcset="${TMDB_IMG}/w780${art} 780w, ${TMDB_IMG}/w1280${art} 1280w" sizes="100vw"
+        alt="" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} />
+      <div class="hero__in">
+        <h1 class="page-title">${escapeAttr(movie.title)}</h1>
+        ${whereToWatch(movie)}
+        <p class="page-note">${escapeAttr(movie.overview || "")}</p>
+        <div class="btn-row">
+          <button class="btn btn--main trailer-btn" type="button" data-id="${movie.id}"><i class="fa-solid fa-play" aria-hidden="true"></i> Watch trailer</button>
+          <button class="btn info-btn" type="button" data-id="${movie.id}">Details</button>
+        </div>
+      </div>
+    </article>`;
 }
+
+function hero(movies) {
+  if (!movies.length) {
+    return pageHead({ title: "Cinemetrics", note: "Movies, TV and games in one place. The featured films couldn't load. Refresh to try again." });
+  }
+  return `
+    <section class="hero" id="homeHero" aria-label="Trending movies">
+      ${movies.map(heroSlide).join("")}
+      <div class="hero__picks" role="group" aria-label="Choose a featured movie">
+        ${movies
+          .map(
+            (m, i) => `
+          <button type="button" class="hero__pick${i === 0 ? " is-on" : ""}" data-hero-pick="${i}" aria-pressed="${i === 0}" aria-label="${escapeAttr(m.title)}">
+            <img src="${TMDB_IMG}/w300${escapeAttr(m.backdrop_path)}" alt="" />
+            <span>${escapeAttr(m.title)}</span>
+          </button>`
+          )
+          .join("")}
+      </div>
+    </section>`;
+}
+
+// Counts down to the next Avengers film in the viewer's region (US date,
+// labelled, where we have no confirmed regional date). Dates: _marvelData.js.
+function marvelCountdown(now = new Date()) {
+  const region = viewerRegion();
+  const doomsday = filmState("doomsday", now, region);
+  const onRoad = doomsday.state !== "UPCOMING";
+  const next = onRoad ? filmState("secretWars", now, region) : doomsday;
+  const title = onRoad ? "Avengers: Secret Wars" : "Avengers: Doomsday";
+  const rel = next.release;
+  const regionNote = rel && (rel.region !== "US" || rel.isFallback) ? ` (${rel.regionName} date)` : "";
+  const when = rel ? `${dayLabel(rel.date)}${regionNote}` : "Date to be announced";
+  const upcoming = next.state === "UPCOMING";
+  const days = next.clockDays; // same rule as the Marvel page's clock
+  const road = readRoad();
+  const sub = onRoad ? roadSummary(road, now) : "Catch up on the MCU before it lands.";
+  return `
+    <section class="band">
+      <a class="count-panel" href="/marvel" data-navigo${onRoad ? " data-to-road" : ""}>
+        <span class="count-panel__num"><b class="num">${upcoming ? (days >= 1 ? days : "&lt;1") : "Out"}</b> ${upcoming ? (days > 1 ? "days" : "day") : "now"}</span>
+        <span class="count-panel__text">
+          <span class="sec-title">${title}</span>
+          <span class="count-panel__when">${when}. ${escapeAttr(sub)}</span>
+          ${onRoad ? roadStrip(road, now) : ""}
+        </span>
+        <span class="btn">${onRoad ? "Track your rewatch" : "Open the Marvel page"}</span>
+      </a>
+    </section>`;
+}
+
+// One sideways row. Movies and games use the same row and the same tile.
+function shelf(title, href, linkText, cards) {
+  if (!cards.length) return "";
+  return `
+    <section class="band">
+      ${sectionHead({ title, aside: `<a class="link" href="${href}" data-navigo>${linkText}</a>` })}
+      <div class="shelf">${cards.join("")}</div>
+    </section>`;
+}
+
+export const homeDates = st => comingUpSection(st.releases || {}, { limit: 6, more: "/theaters" });
+
+export const homeNews = news =>
+  wire((news.articles || []).filter(aboutTheScreen), {
+    id: "movieNews",
+    title: "Movie news",
+    topics: true,
+    loading: Boolean(news.loading),
+    failed: Boolean(news.failed)
+  });
 
 export default st => {
-  const heroMovies = st.trending ? st.trending.slice(0, 5) : [];
+  const featured = (st.trending || []).filter(m => m.backdrop_path).slice(0, 5);
+  const inTheaters = (st.nowPlaying || []).filter(m => m.poster_path).slice(0, 14);
 
   return html`
-    <section class="hero-slider-container">
-      ${heroMovies.length > 0
-        ? heroMovies
-            .map(
-              (movie, i) => `
-          <div class="hero-slide">
-            <img
-              class="hero-backdrop"
-              src="https://image.tmdb.org/t/p/w1280${movie.backdrop_path}"
-              srcset="https://image.tmdb.org/t/p/w780${movie.backdrop_path} 780w, https://image.tmdb.org/t/p/w1280${movie.backdrop_path} 1280w, https://image.tmdb.org/t/p/original${movie.backdrop_path} 1920w"
-              sizes="100vw"
-              alt="${escapeAttr(movie.title)} Backdrop"
-              ${i === 0 ? "" : 'loading="lazy"'}
-              onerror="this.onerror=null; this.src='${placeholderPoster}'"
-            />
-            <div class="hero-content">
-              <span class="hero-kicker">Featured · Trending Now</span>
-              <h1>${escapeAttr(movie.title)}</h1>
-              ${availabilityBadge(movie)}
-              <p>${escapeAttr(movie.overview || "")}</p>
-              <div class="hero-actions">
-                <button class="trailer-btn hero-btn" data-id="${movie.id}">▶ Watch Trailer</button>
-                <button class="info-btn hero-info-btn" type="button" data-id="${movie.id}">
-                  <i class="fa-solid fa-circle-info"></i> More Info
-                </button>
-              </div>
-            </div>
-          </div>
-        `
-            )
-            .join("")
-        : `
-          <div class="hero-content">
-            <h1>Welcome to Cinemetrics</h1>
-            <p>Dive into trending films, box office chaos, and upcoming releases.</p>
-          </div>
-        `}
-    </section>
-
-    ${marvelSpotlight()}
-
-    <section id="browse-all">
-      ${browseAllSection(st.movies || {})}
-    </section>
-
-    <section id="movie-news">
-      ${movieNewsSection(st.news || {})}
-    </section>
+    <main class="page" id="main" tabindex="-1">
+      ${hero(featured)}
+      <p class="band intro">What's worth watching, where it's streaming and what's coming next, for movies, TV and games. No account needed.</p>
+      ${marvelCountdown()}
+      ${shelf("In theaters now", "/theaters", "Find tickets near you", inTheaters.map(m => movieCard(m)))}
+      ${shelf("On the games shelf", "/games", `See all ${LIBRARY_SIZE} games`, shelfGames().map(g => gameCard(g, { compact: true })))}
+      <div id="homeDates">${homeDates(st)}</div>
+      <section class="band" id="browse-all">${browseAllSection(st.movies || {})}</section>
+      <div class="band" id="movie-news">${homeNews(st.news || {})}</div>
+    </main>
   `;
 };

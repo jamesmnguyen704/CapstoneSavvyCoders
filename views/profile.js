@@ -4,6 +4,7 @@
 //        Purely read-only — no API calls, no mutations.
 
 import html from "html-literal";
+import { esc, pageHead } from "./_ui";
 
 function decodeToken(token) {
   try {
@@ -31,41 +32,33 @@ export default () => {
 
   if (!token || !payload) {
     return html`
-      <section class="auth-page">
-        <h1 class="auth-title">Profile</h1>
-        <p class="auth-msg">You are not logged in.</p>
-        <p class="auth-switch">
-          <a href="/login" data-navigo>Log in</a> ·
-          <a href="/signup" data-navigo>Sign up</a>
-        </p>
-      </section>
+      <main class="page" id="main" tabindex="-1">
+        ${pageHead({ wall: true, title: "Profile", note: "You're not logged in." })}
+        <section class="band band--narrow">
+          <div class="panel panel--center">
+            <p>Log in to see your account. My List works without one.</p>
+            <div class="btn-row">
+              <a class="btn btn--main" href="/login" data-navigo>Log in</a>
+              <a class="btn" href="/signup" data-navigo>Sign up</a>
+            </div>
+          </div>
+        </section>
+      </main>
     `;
   }
 
-  const initial = (payload.username || "?").charAt(0).toUpperCase();
-
   return html`
-    <section class="profile-page">
-      <div class="profile-card">
-        <div class="profile-avatar" aria-hidden="true">${initial}</div>
-        <h1 class="profile-name">${payload.username || "User"}</h1>
-        <p class="profile-email">${payload.email || ""}</p>
-
-        <dl class="profile-meta">
-          <div>
-            <dt>User ID</dt>
-            <dd><code>${payload.id || "—"}</code></dd>
-          </div>
-          <div>
-            <dt>Session expires in</dt>
-            <dd>${formatExpiry(payload.exp)}</dd>
-          </div>
-        </dl>
-
-        <button id="logoutBtn" type="button" class="auth-btn profile-logout">
-          Log out
-        </button>
-      </div>
-    </section>
+    <main class="page" id="main" tabindex="-1">
+      ${pageHead({ wall: true, title: esc(payload.username || "Profile"), note: esc(payload.email || "") })}
+      <section class="band band--narrow">
+        <div class="panel">
+          <dl class="facts">
+            <div><dt>User ID</dt><dd><code>${esc(payload.id || "Unknown")}</code></dd></div>
+            <div><dt>Logged in for another</dt><dd>${formatExpiry(payload.exp)}</dd></div>
+          </dl>
+          <button id="logoutBtn" type="button" class="btn">Log out</button>
+        </div>
+      </section>
+    </main>
   `;
 };

@@ -1,10 +1,11 @@
 // File: views/movies.js
-// Purpose: Merged Movies + Discover view — hero slider, community header,
-//          filter bar (genre/year/rating/sort), and a live-updating grid.
+// Purpose: Home's "Browse all movies": genre, year, score and sort, and a grid
+//          that updates in place.
 // Notes:   `renderMoviesResults` is exported for in-place grid updates when
-//          filters change, so inputs keep focus and the hero doesn't re-render.
+//          filters change, so the controls keep focus.
 import html from "html-literal";
 import { escapeAttr, movieCard, skeletonCards } from "./_cards";
+import { sectionHead } from "./_ui";
 
 const SORT_OPTIONS = [
   { value: "trending",                  label: "Trending now" },
@@ -15,25 +16,26 @@ const SORT_OPTIONS = [
   { value: "revenue.desc",              label: "Biggest box office" }
 ];
 
+const hasMore = st => (st.page || 1) < (st.total_pages || 1);
+
 export function renderMoviesResults(state) {
   const { results = [], loading = false, total_results = 0 } = state;
   const el = document.querySelector("#moviesResults");
   if (!el) return;
+  const more = document.querySelector("#moviesMore");
+  if (more) {
+    more.hidden = loading || !hasMore(state);
+    more.textContent = "Show more movies";
+  }
   if (loading) {
     el.innerHTML = skeletonCards();
     return;
   }
-  if (!results.length) {
-    el.innerHTML = `<p class="discover-empty">No movies match those filters — loosen something up.</p>`;
-    return;
-  }
-  el.innerHTML = results.map(movieCard).join("");
   const count = document.querySelector("#moviesCount");
-  if (count) {
-    count.textContent = total_results
-      ? `${total_results.toLocaleString()} movies`
-      : `${results.length} shown`;
-  }
+  if (count) count.textContent = `${(results.length && total_results ? total_results : results.length).toLocaleString()} movies`;
+  el.innerHTML = results.length
+    ? results.map(m => movieCard(m)).join("")
+    : `<p class="empty">No movies match those filters. Lower the score or clear a genre.</p>`;
 }
 
 // The filter bar + results grid, reused as Home's "Browse All" section
@@ -50,7 +52,8 @@ export function browseAllSection(st) {
     .map(
       g => `
         <button
-          class="discover-chip ${selected.includes(g.id) ? "discover-chip--active" : ""}"
+          class="chip discover-chip ${selected.includes(g.id) ? "is-on" : ""}"
+          aria-pressed="${selected.includes(g.id)}"
           type="button"
           data-genre-id="${g.id}"
         >${escapeAttr(g.name)}</button>
@@ -70,57 +73,38 @@ export function browseAllSection(st) {
   })();
 
   return html`
-    <div class="movies-container">
-      <section class="movies-header">
-        <div>
-          <h1>Browse All Movies</h1>
-          <p>Join the conversation — browse, filter, and pick your next watch.</p>
-        </div>
-        <div class="discover-count" id="moviesCount" aria-live="polite"></div>
-      </section>
+    ${sectionHead({
+      title: "Browse all movies",
+      note: "Filter by genre, year and score to find your next watch.",
+      aside: `<span class="sec-count" id="moviesCount" aria-live="polite"></span>`
+    })}
 
-      <div class="discover-filters" id="moviesFilters">
-        <div class="discover-filter-row">
-          <span class="discover-filter-label">Genres</span>
-          <div class="discover-chips">${genreChips}</div>
-        </div>
-
-        <div class="discover-filter-row discover-filter-row--inputs">
-          <label class="discover-control">
-            <span>Year</span>
-            <select id="moviesYear">${yearOptions}</select>
-          </label>
-
-          <label class="discover-control">
-            <span>Min rating: <b id="moviesRatingValue">${minRating || "0"}</b></span>
-            <input
-              type="range"
-              id="moviesRating"
-              min="0"
-              max="9"
-              step="0.5"
-              value="${minRating}"
-            />
-          </label>
-
-          <label class="discover-control">
-            <span>Sort by</span>
-            <select id="moviesSort">
-              ${SORT_OPTIONS.map(
-                o => `<option value="${o.value}" ${o.value === sort ? "selected" : ""}>${o.label}</option>`
-              ).join("")}
-            </select>
-          </label>
-
-          <button class="discover-reset" type="button" id="moviesReset">Reset</button>
-        </div>
-      </div>
-
-      <div class="discover-grid" id="moviesResults">
-        ${results.length
-          ? results.map(movieCard).join("")
-          : skeletonCards()}
+    <div class="filters" id="moviesFilters">
+      <div class="chips" role="group" aria-label="Genres">${genreChips}</div>
+      <div class="filters__row">
+        <label class="field">
+          <span>Year</span>
+          <select id="moviesYear">${yearOptions}</select>
+        </label>
+        <label class="field">
+          <span>Lowest score <b class="num" id="moviesRatingValue">${minRating || "0"}</b></span>
+          <input type="range" id="moviesRating" min="0" max="9" step="0.5" value="${minRating}" />
+        </label>
+        <label class="field">
+          <span>Sort by</span>
+          <select id="moviesSort">
+            ${SORT_OPTIONS.map(
+              o => `<option value="${o.value}" ${o.value === sort ? "selected" : ""}>${o.label}</option>`
+            ).join("")}
+          </select>
+        </label>
+        <button class="btn btn--small" type="button" id="moviesReset">Reset filters</button>
       </div>
     </div>
+
+    <div class="tiles" id="moviesResults">
+      ${results.length ? results.map(m => movieCard(m)).join("") : skeletonCards()}
+    </div>
+    <div class="more"><button type="button" class="btn" id="moviesMore"${hasMore(st) ? "" : " hidden"}>Show more movies</button></div>
   `;
 }

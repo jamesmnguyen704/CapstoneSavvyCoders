@@ -8,19 +8,21 @@ import axios from "axios";
 // Fallback to localhost for local development.
 const API_BASE = process.env.VITE_BACKEND_URL || "http://localhost:3000";
 
-// Game cover art lives in Assets/game-covers and is served by narrowly-scoped
-// express.static routes mounted in server/app.js (just that one folder, plus
-// Assets/console-logos below) — not the repo-root catch-all that was removed
-// for leaking the whole tree. Dynamic, dozens-of-files-by-runtime-name, so
-// Parcel can't fingerprint them the way it does the handful of imported
-// Assets/images/* files.
+// Game cover art lives in Assets/game-covers. Dynamic, dozens-of-files-by-
+// runtime-name, so Parcel can't fingerprint them the way it does the handful of
+// imported Assets/images/* files. `npm run build` copies that folder and
+// Assets/console-logos into dist/, so the live site serves its own pictures and
+// they show even when the API is down or behind. In development they come from
+// the narrowly-scoped express.static routes in server/app.js.
+const ASSET_BASE = process.env.NODE_ENV === "production" ? "" : API_BASE;
+
 export function gameCoverUrl(file) {
-  return file ? `${API_BASE}/Assets/game-covers/${file}` : null;
+  return file ? `${ASSET_BASE}/Assets/game-covers/${file}` : null;
 }
 
 // Any other static asset served out of the repo root (console logos, etc).
 export function assetUrl(path) {
-  return path ? `${API_BASE}/Assets/${path}` : null;
+  return path ? `${ASSET_BASE}/Assets/${path}` : null;
 }
 
 export async function fetchHomeData() {
@@ -70,6 +72,17 @@ export async function fetchUpcoming() {
     return response.data.results;
   } catch (err) {
     console.error("UPCOMING MOVIES ERROR:", err);
+    return [];
+  }
+}
+
+// trending this week
+export async function fetchTrending() {
+  try {
+    const response = await axios.get(`${API_BASE}/movies/trending`);
+    return response.data.results || [];
+  } catch (err) {
+    console.error("TRENDING ERROR:", err);
     return [];
   }
 }
@@ -137,7 +150,18 @@ export async function fetchTvShows() {
     return response.data;
   } catch (err) {
     console.error("TV ERROR:", err);
-    return { popular: [], topRated: [], onTheAir: [], providers: [] };
+    return { popular: [], topRated: [], onTheAir: [], providers: [], failed: true };
+  }
+}
+
+// One show: seasons, cast, networks, where to stream it.
+export async function fetchTvDetails(id) {
+  try {
+    const response = await axios.get(`${API_BASE}/tv/${id}/details`);
+    return response.data;
+  } catch (err) {
+    console.error("TV DETAILS ERROR:", err);
+    return null;
   }
 }
 
@@ -148,7 +172,7 @@ export async function fetchTvByProvider(provider) {
     return response.data;
   } catch (err) {
     console.error("TV PROVIDER ERROR:", err);
-    return { results: [], total_results: 0 };
+    return { results: [], total_results: 0, failed: true };
   }
 }
 
@@ -160,7 +184,7 @@ export async function fetchTheatersNear(zip) {
     return response.data;
   } catch (err) {
     console.error("THEATERS NEAR ERROR:", err);
-    return { theaters: [], radius: 25 };
+    return { theaters: [], radius: 25, failed: true };
   }
 }
 
@@ -225,7 +249,7 @@ export async function searchMovies(query) {
     return Array.isArray(response.data?.results) ? response.data.results : [];
   } catch (err) {
     console.error("SEARCH ERROR:", err);
-    return [];
+    return null; // couldn't look, which isn't the same as no matches
   }
 }
 
@@ -277,7 +301,7 @@ export async function fetchComments(movieId) {
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
     console.error("FETCH COMMENTS ERROR:", err);
-    return [];
+    return null; // the caller says "offline" rather than "no comments yet"
   }
 }
 
@@ -453,7 +477,7 @@ export async function fetchTopThreads(audience = "human") {
     return Array.isArray(response.data) ? response.data : [];
   } catch (err) {
     console.error("TOP THREADS ERROR:", err);
-    return [];
+    return null; // the caller tells "offline" from "no threads yet"
   }
 }
 

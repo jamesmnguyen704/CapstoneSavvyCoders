@@ -81,7 +81,11 @@ router.get("/", async (req, res) => {
           api_key: key(),
           language: "en-US",
           sort_by: "popularity.desc",
-          "air_date.gte": recentAirDateFloor()
+          "air_date.gte": recentAirDateFloor(),
+          // Only shows someone in the US can stream. Popularity is worldwide,
+          // so without this the page led with soaps no US service carries.
+          watch_region: "US",
+          with_watch_monetization_types: "flatrate|free|ads"
         }
       }),
       axios.get(`${TMDB}/tv/top_rated?api_key=${key()}&language=en-US`),
