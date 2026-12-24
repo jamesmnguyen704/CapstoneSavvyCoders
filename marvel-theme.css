@@ -541,6 +541,11 @@ footer,
   .rd-routes button { flex: 1 1 0; }
 }
 
+/* The header scrolls away on small screens, so there's nothing to clear. */
+@media (max-width: 900px) {
+  .mv-road-heading { scroll-margin-top: 3rem; }
+}
+
 /* Home banner version, on red. */
 .mv-spotlight .rd-strip {
   margin: 0.35rem 0;
