@@ -4,5 +4,9 @@
 export default {
   header: "My List",
   view: "MyList",
-  adminUsers: []
+  adminUsers: [],
+  kind: "all",          // "all", "movie" or "show"
+  mine: false,          // only what the visitor's own services include
+  where: null,          // where each saved title streams, once it's known
+  whereFailed: false
 };

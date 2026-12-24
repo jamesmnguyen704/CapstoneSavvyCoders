@@ -1,12 +1,9 @@
 // File: views/signup.js
 // Purpose: Sign up form. Submit handling lives in index.js (attachSignupHandler).
 import html from "html-literal";
-import { esc, pageHead } from "./_ui";
+import { ACCOUNTS_OFF, accountsOff, esc, pageHead } from "./_ui";
 
-export default state => html`
-  <main class="page" id="main" tabindex="-1">
-    ${pageHead({ wall: true, title: "Sign up", note: "An account lets you comment, rate movies and mark what you've watched. My List works without one." })}
-    <section class="band band--narrow">
+const form = state => html`
       <form id="signupForm" class="panel form" novalidate>
         <label class="field">
           <span>Username</span>
@@ -24,7 +21,13 @@ export default state => html`
         <button type="submit" class="btn btn--main">Sign up</button>
         <p class="form__foot">Your email is only for your account. <a href="/privacy" data-navigo>What's kept and why</a></p>
         <p class="form__foot">Already have an account? <a href="/login" data-navigo>Log in</a></p>
-      </form>
+      </form>`;
+
+export default state => html`
+  <main class="page" id="main" tabindex="-1">
+    ${pageHead({ wall: true, title: "Sign up", note: "An account lets you comment, rate movies and mark what you've watched. My List works without one." })}
+    <section class="band band--narrow">
+      ${accountsOff() ? ACCOUNTS_OFF : form(state)}
     </section>
   </main>
 `;

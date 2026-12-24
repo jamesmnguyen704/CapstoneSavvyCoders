@@ -5,7 +5,9 @@
 //          filters change, so the controls keep focus.
 import html from "html-literal";
 import { escapeAttr, movieCard, skeletonCards } from "./_cards";
+import { PICK_FIRST, servicePicker, serviceSwitch } from "./_services";
 import { sectionHead } from "./_ui";
+import { myServices } from "../services/myServices";
 
 const SORT_OPTIONS = [
   { value: "trending",                  label: "Trending now" },
@@ -15,6 +17,14 @@ const SORT_OPTIONS = [
   { value: "primary_release_date.asc",  label: "Oldest" },
   { value: "revenue.desc",              label: "Biggest box office" }
 ];
+
+// Why the grid is empty, in the visitor's terms.
+function nothingFound(state) {
+  if (state.mine && !myServices().length) return PICK_FIRST;
+  if (state.failed) return `<p class="empty">The movies didn't load. Refresh in a minute to try again.</p>`;
+  if (state.mineBroken) return `<p class="empty">The service filter isn't answering right now. Turn it off to see every movie.</p>`;
+  return `<p class="empty">No movies match those filters. Lower the score or clear a genre.</p>`;
+}
 
 const hasMore = st => (st.page || 1) < (st.total_pages || 1);
 
@@ -35,7 +45,7 @@ export function renderMoviesResults(state) {
   if (count) count.textContent = `${(results.length && total_results ? total_results : results.length).toLocaleString()} movies`;
   el.innerHTML = results.length
     ? results.map(m => movieCard(m)).join("")
-    : `<p class="empty">No movies match those filters. Lower the score or clear a genre.</p>`;
+    : nothingFound(state);
 }
 
 // The filter bar + results grid, reused as Home's "Browse All" section
@@ -100,10 +110,12 @@ export function browseAllSection(st) {
         </label>
         <button class="btn btn--small" type="button" id="moviesReset">Reset filters</button>
       </div>
+      ${serviceSwitch("movies", st.mine)}
+      <div id="moviesServices">${st.mine ? servicePicker("movies") : ""}</div>
     </div>
 
     <div class="tiles" id="moviesResults">
-      ${results.length ? results.map(m => movieCard(m)).join("") : skeletonCards()}
+      ${results.length ? results.map(m => movieCard(m)).join("") : st.loading ? skeletonCards() : nothingFound(st)}
     </div>
     <div class="more"><button type="button" class="btn" id="moviesMore"${hasMore(st) ? "" : " hidden"}>Show more movies</button></div>
   `;

@@ -12,7 +12,7 @@ export default () => html`
       ${sectionHead({ title: "Kept on your device" })}
       <ul class="bullets">
         <li>My List, the titles you've ticked on the Marvel tracker, and whether spoilers are hidden</li>
-        <li>The ZIP code you typed on In Theaters</li>
+        <li>The ZIP code you typed on In Theaters, and the streaming services you picked</li>
         <li>If you log in, the pass that keeps you logged in</li>
       </ul>
       <p>Clearing this site's data in your browser removes all of it.</p>

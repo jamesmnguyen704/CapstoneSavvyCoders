@@ -36,6 +36,7 @@ test("importing app.js opens no listening socket and no Mongo connection", async
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.equal(body.service, "Cinemetrics API");
+  assert.equal(body.accounts, false, "no database, so no accounts");
 
   await new Promise((resolve) => server.close(resolve));
 });

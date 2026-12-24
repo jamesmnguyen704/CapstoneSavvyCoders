@@ -2,6 +2,7 @@
 // Purpose: Shared card helpers used by Movies / Home / other grids.
 import html from "html-literal";
 import { ratingBadge } from "./_ui.js";
+import { typeOf } from "../services/watchlist.js";
 
 const TMDB_IMG = "https://image.tmdb.org/t/p";
 
@@ -17,13 +18,15 @@ export function escapeAttr(s) {
     .replace(/'/g, "&#39;");
 }
 
+// What My List keeps about a title. Works for movies and shows.
 export function encodeMovie(movie) {
   return escapeAttr(
     JSON.stringify({
       id: movie.id,
-      title: movie.title,
+      type: typeOf(movie),
+      title: movie.title || movie.name,
       poster_path: movie.poster_path || null,
-      release_date: movie.release_date || null,
+      release_date: movie.release_date || movie.first_air_date || null,
       vote_average:
         typeof movie.vote_average === "number" ? movie.vote_average : null
     })
@@ -46,6 +49,18 @@ export function availabilityIcon(movie) {
   }
   return "";
 }
+
+const saveCorner = (item, title) => `
+        <button class="icon-btn tile__save card-bookmark" type="button" aria-label="Add ${title} to My List" data-movie='${encodeMovie(item)}'>
+          <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
+        </button>`;
+
+// The larger save button in a title's pop-up and on its own page.
+export const saveButton = item => `
+          <button type="button" class="btn info-save-btn" data-movie='${encodeMovie(item)}'>
+            <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
+            <span>Add to My List</span>
+          </button>`;
 
 // Universal card layout: rating/info/trailer/comment-count overlay the
 // poster (same corners on every page — Theaters pioneered this look), and
@@ -81,9 +96,7 @@ export function movieCard(movie, { meta, trailer = true, extra = "" } = {}) {
                </button>`
             : ""
         }
-        <button class="icon-btn tile__save card-bookmark" type="button" aria-label="Add ${title} to My List" data-movie='${encodeMovie(movie)}'>
-          <i class="fa-regular fa-bookmark" aria-hidden="true"></i>
-        </button>
+        ${saveCorner(movie, title)}
       </div>
       <h3 class="tile__title">${title}</h3>
       ${under ? `<p class="tile__meta">${escapeAttr(under)}</p>` : ""}
@@ -97,6 +110,28 @@ export function movieCard(movie, { meta, trailer = true, extra = "" } = {}) {
   `;
 }
 
+// The same tile for a TV show. `meta` is ready-made markup.
+export function showCard(show, { meta = "", metaTitle = "" } = {}) {
+  const poster = show.poster_path ? escapeAttr(show.poster_path) : null;
+  const name = escapeAttr(show.name);
+  return `
+    <article class="tile">
+      <div class="tile__art">
+        ${
+          poster
+            ? `<img src="${TMDB_IMG}/w342${poster}" srcset="${TMDB_IMG}/w185${poster} 185w, ${TMDB_IMG}/w342${poster} 342w"
+                 sizes="(max-width: 640px) 45vw, 200px" alt="" loading="lazy" />`
+            : `<span class="tile__blank" aria-hidden="true">${name}</span>`
+        }
+        <a class="tile__open" href="/show/${show.id}" data-show-id="${show.id}" aria-label="${name}"></a>
+        <span class="tile__top">${ratingBadge(show.vote_average)}${availabilityIcon(show)}</span>
+        ${saveCorner({ ...show, type: "show" }, name)}
+      </div>
+      <h3 class="tile__title">${name}</h3>
+      ${meta ? `<p class="tile__meta"${metaTitle ? ` title="${escapeAttr(metaTitle)}"` : ""}>${meta}</p>` : ""}
+    </article>
+  `;
+}
 
 export function skeletonCards(count = 12) {
   return Array.from({ length: count })

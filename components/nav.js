@@ -45,19 +45,19 @@ export default () => {
           ${
             name
               ? `<a href="/profile" data-navigo class="nav-text"${here("/profile")}>${esc(name)}</a>`
-              : `<a href="/login" data-navigo class="nav-text"${here("/login")}>Log in</a>
-                 <a href="/signup" data-navigo class="btn btn--main btn--small">Sign up</a>`
+              : `<a href="/login" data-navigo class="nav-text" data-needs-accounts${here("/login")}>Log in</a>
+                 <a href="/signup" data-navigo class="btn btn--main btn--small" data-needs-accounts>Sign up</a>`
           }
         </div>
       </div>
 
       <div class="nav-search" id="navSearchBox">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        <input id="navSearch" type="search" autocomplete="off" placeholder="Search movies" aria-label="Search movies"
+        <input id="navSearch" type="search" autocomplete="off" placeholder="Search movies, TV" aria-label="Search movies and shows"
           role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="navSearchResults" />
-        <div id="navSearchResults" class="nav-search-results" role="listbox" aria-label="Movies found"></div>
+        <div id="navSearchResults" class="nav-search-results" role="listbox" aria-label="Movies and shows found"></div>
       </div>
-      <button class="nav-icon nav-icon--search" id="searchToggle" type="button" aria-label="Search movies" aria-expanded="false" aria-controls="navSearchBox">
+      <button class="nav-icon nav-icon--search" id="searchToggle" type="button" aria-label="Search movies and shows" aria-expanded="false" aria-controls="navSearchBox">
         <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
       </button>
     </nav>

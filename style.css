@@ -518,6 +518,47 @@ input[type="range"] {
   border-block: 1px solid var(--line);
 }
 
+.filters .switch {
+  justify-self: start;
+}
+
+/* "Which services do you have?" On Home, TV and My List. */
+.services summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.75rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.services summary::-webkit-details-marker {
+  display: none;
+}
+
+.services__change {
+  color: var(--red-text);
+  text-decoration: underline;
+}
+
+.services[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+#tvShows .services {
+  margin-bottom: 1.5rem;
+}
+
+#moviesServices:empty {
+  display: none;
+}
+
+/* The database is off: nothing on the page leads to a log-in that can't work. */
+[data-accounts="off"] [data-needs-accounts],
+[data-accounts="off"] .info-user-media {
+  display: none;
+}
+
 .filters__row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 14rem)) auto;
@@ -2090,6 +2131,14 @@ a.soon__title:hover {
 
   .chip {
     flex: none;
+  }
+
+  /* Every service stays in view: this one is a question, not a row to swipe. */
+  .band .services .chips {
+    flex-wrap: wrap;
+    width: auto;
+    margin-inline: 0;
+    padding-inline: 0;
   }
 
   /* News turns into a plain list: picture beside the headline. */

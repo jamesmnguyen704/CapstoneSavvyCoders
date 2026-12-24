@@ -179,3 +179,16 @@ first and was useless on the Marvel page, where it is all of them.
 In Theaters used to look up one fixed ZIP for every new visitor, so
 everyone saw one town's listings. It now shows what's playing nationwide until
 the visitor types a ZIP.
+
+## 2026-12-24: the poster names a service people have, before a cable channel
+
+The label used to take the shortest name TMDB listed, which was meant to pick
+"Netflix" over "Netflix Standard with Ads" but also picked TNT over HBO Max, and
+TBS over everything. The eight services on the site now come first, and a visitor
+who picked their own services sees one of those when it carries the title.
+
+## 2026-12-24: browser tests use the real server with pretend data
+
+Tests against live TMDB change every day and need a key. Tests against a fake API
+miss the server, where several of the December bugs were. So the tests run the
+real Express app and swap only what it calls out to.

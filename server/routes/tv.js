@@ -6,12 +6,13 @@
 //   GET /:id/details → single show detail (seasons, cast, where to watch)
 // Notes: Provider IDs are TMDB's US watch-provider ids, confirmed live:
 //        Netflix 8, Prime 9, Hulu 15, Disney+ 337, Apple TV+ 350,
-//        Peacock 386, HBO Max 1899.
+//        Peacock 386, HBO Max 1899, Paramount+ 2303.
 
 import express from "express";
 import axios from "axios";
 import { cacheJson, getCached, setCached } from "../utils/cache.js";
 import { requireNumericId } from "../middleware/requireNumericId.js";
+import { availabilityOf } from "../services/availability.js";
 import { getNielsenTop10 } from "../services/nielsenTop10.js";
 
 const router = express.Router();
@@ -29,7 +30,8 @@ export const TV_PROVIDERS = [
   { id: 337, name: "Disney+" },
   { id: 350, name: "Apple TV+" },
   { id: 15, name: "Hulu" },
-  { id: 386, name: "Peacock" }
+  { id: 386, name: "Peacock" },
+  { id: 2303, name: "Paramount+" }
 ];
 
 // TMDB's `popularity` score is all-time, so a plain popularity sort surfaces
@@ -239,20 +241,7 @@ router.post("/meta/availability", async (req, res) => {
               `${TMDB}/tv/${id}/watch/providers?api_key=${key()}`,
               { timeout: 8000 }
             );
-            const flatrate = wp.data?.results?.US?.flatrate || [];
-            if (flatrate.length) {
-              const best = [...flatrate].sort(
-                (a, b) => a.provider_name.length - b.provider_name.length
-              )[0];
-              availability = {
-                type: "streaming",
-                provider: best.provider_name,
-                label: `Now streaming on ${best.provider_name}`,
-                logo: best.logo_path
-                  ? `https://image.tmdb.org/t/p/w45${best.logo_path}`
-                  : null
-              };
-            }
+            availability = availabilityOf(false, wp.data?.results?.US?.flatrate);
           } catch {
             /* availability is a nice-to-have; the card renders fine without it */
           }

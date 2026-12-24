@@ -7,6 +7,9 @@ export default {
   selectedGenres: [],   // active genre ids
   year: "",             // "" means any
   minRating: 0,
+  mine: false,          // only what the visitor's own services include
+  failed: false,        // the server didn't answer
+  mineBroken: false,    // the server didn't apply that filter
   sort: "trending",
   results: [],          // hero uses results[0..5]; grid uses the full list
   total_results: 0,

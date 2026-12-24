@@ -33,7 +33,7 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 |  | |
 |---|---|
 | 🎞️ **Movies** | Trending, popular and top-rated, with genre / year / rating / sort filters, plus a movie-news wire (12 RSS sources + The Guardian) right on the home page. Every movie has its own link (`/movie/872585`) to share |
-| 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock — with details, cast and where to stream each show (`/show/1396`), and its own news |
+| 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock, Paramount+ — with details, cast and where to stream each show (`/show/1396`), and its own news |
 | 🎟️ **In Theaters** | What's playing nationwide, and ticket links near you once you enter a ZIP. No location is looked up until you do |
 | 📅 **Coming up** | Movies and games on one dated list, with the days left and a button that adds the date to your calendar |
 | 🙈 **Spoiler shield** | Headlines about a film that just opened are left out of the news until you ask for them. On by default, one switch for the whole site |
@@ -44,7 +44,8 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 
 |  | |
 |---|---|
-| 🔖 **My List** | Watchlist saved to `localStorage`, no account required, with a "Pick one for me" button for nights nobody can choose |
+| 🔖 **My List** | Movies and shows saved to `localStorage`, no account required, with a "Pick one for me" button for nights nobody can choose |
+| 💳 **My services** | Pick the services you pay for once, then see only what they include on Home, TV and My List |
 | ⭐ **Ratings & Watched** | A native 1-10 rating and "Mark Watched" per movie for signed-in users — Cinemetrics' own community score, kept visibly separate from TMDB's |
 
 **Discuss**
@@ -197,8 +198,10 @@ Open **http://localhost:1234**.
 
 ```bash
 DOTENV_PATH=/path/to/.env node --test --test-concurrency=1 server/*.test.js server/middleware/*.test.js server/routes/*.test.js server/services/*.test.js server/research/*.test.js
-node --test views/*.test.js services/*.test.js   # no database or .env needed
+node --test views/*.test.js services/*.test.js netlify/lib/*.test.js   # no database or .env needed
 ```
+
+Browser tests run the built site and the real API with stand-in data ([`tests/browser`](tests/browser)), and GitHub runs all of it on every pull request.
 
 `--test-concurrency=1` is required — several test files share one isolated test database and race each other under the runner's default concurrent execution. `DOTENV_PATH` is only needed for the tests that touch MongoDB; pure-logic tests run without it.
 
@@ -216,9 +219,10 @@ Base: `https://capstonesavvycoders.onrender.com`
 
 | Endpoint | Returns |
 |---|---|
-| `GET /status` | Health + cache stats |
+| `GET /status` | Health, cache stats, and whether accounts are on |
 | `GET /movies/trending` · `/popular` · `/top_rated` · `/now_playing` | Movie lists |
-| `GET /movies/discover` | Filter by genre, year, rating, sort |
+| `GET /movies/discover` | Filter by genre, year, rating, sort, streaming service |
+| `GET /movies/search?q=` | Search movies, and shows too with `&tv=1` |
 | `GET /movies/:id/details` | Full detail — cast, crew, keywords, certification, reviews, providers |
 | `GET /movies/marvel` · `/doomsday` · `/upcoming-curated` | Curated, cached |
 | `GET /movies/in-theaters?zip=` | Now playing + ticket links |
@@ -307,7 +311,7 @@ curl -i http://localhost:3000/status     # API health
 - [ ] Metascore + Rotten Tomatoes scores via OMDb
 - [ ] Real person/cast pages with their own link (today an actor opens as a pop-up)
 - [ ] Franchise/collection pages for non-Marvel series (TMDB already has this data)
-- [ ] "On my services" personalized filtering, now that watch-provider data exists
+- [x] ~~"On my services" personalized filtering~~: shipped on Home, TV and My List
 - [ ] Live Steam playtime on the Games page
 
 **Further out — concepts, not committed work:** actor filmography pages, franchise hubs beyond Marvel, deeper TV/anime/gaming coverage, and broader "entertainment intelligence" across categories. The internal news-editorial workflow above is a step toward one of these ideas (surfacing what's actually trending across sources), not a finished product — connecting it to any publishing destination is unbuilt and unscheduled.

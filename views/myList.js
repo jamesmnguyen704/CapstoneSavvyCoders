@@ -1,18 +1,82 @@
 // File: views/myList.js
-// Purpose: My List: movies saved on this device, plus the owner-only account
-//          panels (?tab=users, ?tab=bots).
-// Notes:   Saved movies live in localStorage (services/watchlist.js). About has
-//          its own page now; index.js sends old ?tab=about links there.
+// Purpose: My List: movies and shows saved on this device, plus the owner-only
+//          account panels (?tab=users, ?tab=bots).
+// Notes:   Saved titles live in localStorage (services/watchlist.js). Where each
+//          one streams arrives after the page does (index.js, loadWhereToWatch).
+//          About has its own page now; index.js sends old ?tab=about links there.
 
 import html from "html-literal";
-import { listWatchlist } from "../services/watchlist.js";
-import { movieCard } from "./_cards";
+import { listWatchlist, typeOf } from "../services/watchlist.js";
+import { asSeenBy, myServices, onMyServices } from "../services/myServices.js";
+import { movieCard, showCard } from "./_cards";
+import { PICK_FIRST, servicePicker, serviceSwitch } from "./_services";
 import { esc, pageHead, posterUrl } from "./_ui";
 
-// Saved items are a compact copy (id, title, poster_path, year, vote_average).
-// Reshape to the field names movieCard() reads.
-function toCardMovie(item) {
-  return { ...item, release_date: item.year ? `${item.year}-01-01` : "" };
+export const listKey = item => `${typeOf(item)}:${item.id}`;
+
+// Saved items are a compact copy (id, type, title, poster_path, year,
+// vote_average). Reshape to the field names the cards read.
+function card(item, where) {
+  const saved = { ...item, availability: asSeenBy(where?.[listKey(item)], myServices()) };
+  return typeOf(item) === "show"
+    ? showCard({ ...saved, name: item.title, first_air_date: item.year ? `${item.year}-01-01` : "" }, { meta: `${item.year ? `${item.year}, ` : ""}TV show` })
+    : movieCard({ ...saved, release_date: item.year ? `${item.year}-01-01` : "" });
+}
+
+// Movies and TV are only worth telling apart when the list has both.
+const hasBoth = items => new Set(items.map(typeOf)).size > 1;
+
+// What the page is showing once its filters are applied. "Pick one for me"
+// picks from this too.
+export function shownItems(state) {
+  const items = listWatchlist();
+  const mine = myServices();
+  const kind = hasBoth(items) ? state.kind : "all";
+  return items.filter(i => (kind === "all" || typeOf(i) === kind) && (!state.mine || onMyServices(state.where?.[listKey(i)], mine)));
+}
+
+function filters(state, items) {
+  const n = kind => items.filter(i => typeOf(i) === kind).length;
+  const chip = (kind, label, count) =>
+    `<button type="button" class="chip${state.kind === kind ? " is-on" : ""}" aria-pressed="${state.kind === kind}" data-list-kind="${kind}">${label} <span class="chip__n">${count}</span></button>`;
+  return `
+    <div class="filters">
+      ${hasBoth(items) ? `<div class="chips" role="group" aria-label="Show">${chip("all", "Everything", items.length)}${chip("movie", "Movies", n("movie"))}${chip("show", "TV shows", n("show"))}</div>` : ""}
+      ${serviceSwitch("list", state.mine)}
+      ${state.mine ? servicePicker("list") : ""}
+    </div>`;
+}
+
+function listBody(state) {
+  const items = listWatchlist();
+  if (!items.length) {
+    return `
+        <div class="panel panel--center">
+          <h2 class="sec-title">Nothing saved yet</h2>
+          <p>Tap the bookmark on any movie or show to save it.</p>
+          <a class="btn btn--main" href="/" data-navigo>Browse movies</a>
+          <a class="btn" href="/tv" data-navigo>Browse TV</a>
+        </div>`;
+  }
+  let grid;
+  if (state.mine && !myServices().length) grid = PICK_FIRST;
+  else if (state.mine && !state.where) {
+    grid = state.whereFailed
+      ? `<p class="empty">Couldn't check where these are streaming. Refresh in a minute to try again.</p>`
+      : `<p class="empty">Checking where these are streaming…</p>`;
+  } else {
+    const shown = shownItems(state);
+    grid = shown.length
+      ? `<div class="tiles">${shown.map(i => card(i, state.where)).join("")}</div>`
+      : `<p class="empty">Nothing on your list is on those services right now.</p>`;
+  }
+  return filters(state, items) + grid;
+}
+
+// Repaints the list in place, so the page doesn't jump when a filter changes.
+export function renderMyList(state) {
+  const el = document.querySelector("#myListBody");
+  if (el) el.innerHTML = listBody(state);
 }
 
 function activeTab(showAdmin) {
@@ -58,28 +122,17 @@ export default state => {
   const note = people
     ? `${people.length} account${people.length === 1 ? "" : "s"}. Only you can see this.`
     : items.length
-      ? `${items.length} saved ${items.length === 1 ? "movie" : "movies"}, kept on this device. No account needed.`
-      : "Movies you save show up here. They stay on this device, no account needed.";
+      ? `${items.length} saved ${items.length === 1 ? "title" : "titles"}, kept on this device. No account needed.`
+      : "Movies and shows you save show up here. They stay on this device, no account needed.";
 
   const pick = !people && items.length > 1 ? `<button type="button" class="btn btn--main" data-pick-one><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Pick one for me</button>` : "";
 
   const posters = items.filter(i => i.poster_path).map(i => posterUrl(i.poster_path));
 
-  const body = people
-    ? accounts(people)
-    : items.length
-      ? `<div class="tiles">${items.map(i => movieCard(toCardMovie(i))).join("")}</div>`
-      : `
-        <div class="panel panel--center">
-          <h2 class="sec-title">Nothing saved yet</h2>
-          <p>Tap the bookmark on any movie poster to save it.</p>
-          <a class="btn btn--main" href="/" data-navigo>Browse movies</a>
-        </div>`;
-
   return html`
     <main class="page" id="main" tabindex="-1">
       ${pageHead({ title: "My List", note, wall: posters.length > 4 ? posters : true, tools: `${showAdmin ? tabBar(active) : ""}${pick ? `<div class="btn-row">${pick}</div>` : ""}` })}
-      <section class="band">${body}</section>
+      <section class="band"${people ? "" : ` id="myListBody"`}>${people ? accounts(people) : listBody(state)}</section>
     </main>
   `;
 };

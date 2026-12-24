@@ -210,7 +210,8 @@ export async function fetchGenres() {
   }
 }
 
-// Discover — filterable browse. Accepts { genres, year, minRating, sort, page }.
+// Discover: filterable browse. Accepts { genres, year, minRating, sort, page,
+// services }, where services are TMDB provider numbers.
 export async function discoverMovies(filters = {}) {
   const params = {};
   if (filters.genres && filters.genres.length) params.genres = filters.genres.join(",");
@@ -218,12 +219,13 @@ export async function discoverMovies(filters = {}) {
   if (filters.minRating) params.minRating = filters.minRating;
   if (filters.sort) params.sort = filters.sort;
   if (filters.page) params.page = filters.page;
+  if (filters.services?.length) params.services = filters.services.join("|");
   try {
     const response = await axios.get(`${API_BASE}/movies/discover`, { params });
     return response.data || { results: [], page: 1, total_pages: 0 };
   } catch (err) {
     console.error("DISCOVER ERROR:", err);
-    return { results: [], page: 1, total_pages: 0 };
+    return { results: [], page: 1, total_pages: 0, failed: true };
   }
 }
 
@@ -238,13 +240,13 @@ export async function fetchPersonDetails(id) {
   }
 }
 
-// Movie search — proxied through our backend (TMDB /search/movie).
-export async function searchMovies(query) {
+// Search, proxied through our backend. `tv` adds shows, marked type: "show".
+export async function searchTitles(query, { tv = true } = {}) {
   const q = String(query || "").trim();
   if (q.length < 2) return [];
   try {
     const response = await axios.get(`${API_BASE}/movies/search`, {
-      params: { q }
+      params: tv ? { q, tv: 1 } : { q }
     });
     return Array.isArray(response.data?.results) ? response.data.results : [];
   } catch (err) {
@@ -389,6 +391,37 @@ export async function fetchTvAvailability(showIds) {
   } catch (err) {
     console.error("FETCH TV AVAILABILITY ERROR:", err);
     return {};
+  }
+}
+
+// Where each saved title streams, keyed "movie:1" and "show:1". null means it
+// couldn't look, which isn't the same as "nowhere".
+export async function fetchWhereToWatch(items) {
+  const ids = type => items.filter(i => (i.type === "show" ? "show" : "movie") === type).map(i => i.id);
+  const ask = async (type, path, field) => {
+    if (!ids(type).length) return [];
+    const { data } = await axios.post(`${API_BASE}${path}`, { [field]: ids(type) });
+    return Object.entries(data || {}).map(([id, found]) => [`${type}:${id}`, found]);
+  };
+  try {
+    const found = await Promise.all([
+      ask("movie", "/movies/meta/availability", "movieIds"),
+      ask("show", "/tv/meta/availability", "showIds")
+    ]);
+    return Object.fromEntries(found.flat());
+  } catch (err) {
+    console.error("WHERE TO WATCH ERROR:", err);
+    return null;
+  }
+}
+
+// False only when the server says accounts are off. Plain fetch, so a sleeping
+// server doesn't put up the "waking up" notice for this alone.
+export async function accountsAreOn() {
+  try {
+    return (await (await fetch(`${API_BASE}/status`)).json()).accounts !== false;
+  } catch {
+    return true;
   }
 }
 
