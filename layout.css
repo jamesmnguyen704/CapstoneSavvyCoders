@@ -37,12 +37,18 @@ section.hot-takes-page {
   padding-inline: var(--edge) !important;
 }
 
-section.hot-takes-page { padding-block: 2rem 3rem !important; }
+section.hot-takes-page {
+  padding-block: 2rem 3rem !important;
+}
 
 .movies-header h1,
-.movies-header p { padding-left: 0; }
+.movies-header p {
+  padding-left: 0;
+}
 
-.navbar { padding-inline: var(--edge) !important; }
+.navbar {
+  padding-inline: var(--edge) !important;
+}
 
 /* It had a red background but no room around the words. */
 .nav-right > a[href="/signup"] {
@@ -50,7 +56,9 @@ section.hot-takes-page { padding-block: 2rem 3rem !important; }
   border-radius: 6px;
 }
 
-.hero-content { left: var(--edge) !important; }
+.hero-content {
+  left: var(--edge) !important;
+}
 
 .mv-spotlight {
   align-self: stretch;
@@ -74,7 +82,9 @@ section.mylist-page {
   padding-inline: var(--edge) !important;
 }
 
-section.about { padding-block: 2rem 3rem !important; }
+section.about {
+  padding-block: 2rem 3rem !important;
+}
 
 .mylist-page .mylist-tabs,
 .mylist-page .mylist-panel,
@@ -83,7 +93,9 @@ section.about { padding-block: 2rem 3rem !important; }
   padding-inline: 0 !important;
 }
 
-.mylist-page section.about { padding-top: 1rem !important; }
+.mylist-page section.about {
+  padding-top: 1rem !important;
+}
 
 section.auth-page,
 section.profile-page {
@@ -180,10 +192,14 @@ section.shelf {
   text-underline-offset: 3px;
 }
 
+/* Whole posters plus part of the next one, so it's clear there's more. */
 .shelf-row {
+  --show: 3.4;
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: clamp(150px, 14vw, 220px);
+  grid-auto-columns: calc(
+    (100% - (var(--show) - 0.4) * var(--poster-gap)) / var(--show)
+  );
   gap: var(--poster-gap);
   overflow-x: auto;
   scroll-snap-type: x proximity;
@@ -192,7 +208,35 @@ section.shelf {
   padding-bottom: 0.75rem;
 }
 
-.shelf-row > * { scroll-snap-align: start; }
+@media (min-width: 768px) {
+  .shelf-row {
+    --show: 4.4;
+  }
+}
+@media (min-width: 1024px) {
+  .shelf-row {
+    --show: 5.4;
+  }
+}
+@media (min-width: 1280px) {
+  .shelf-row {
+    --show: 6.4;
+  }
+}
+@media (min-width: 1600px) {
+  .shelf-row {
+    --show: 7.4;
+  }
+}
+@media (min-width: 1800px) {
+  .shelf-row {
+    --show: 8.4;
+  }
+}
+
+.shelf-row > * {
+  scroll-snap-align: start;
+}
 
 .shelf-row .game-title {
   display: -webkit-box;
@@ -209,13 +253,21 @@ section.shelf {
   line-height: 1.3;
 }
 
-.shelf-row .game-title { margin-bottom: 0.35rem !important; }
+.shelf-row .game-title {
+  margin-bottom: 0.35rem !important;
+}
 
 /* The section reset had taken away the space above these. */
-section#browse-all { margin-top: clamp(1.5rem, 3vw, 2.25rem) !important; }
-section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
+section#browse-all {
+  margin-top: clamp(1.5rem, 3vw, 2.25rem) !important;
+}
+section.games-library {
+  margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important;
+}
 
-.news-item { grid-template-columns: 104px minmax(0, 1fr); }
+.news-item {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
 
 .news-item-thumb {
   width: 104px;
@@ -225,12 +277,16 @@ section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
 /* Line the news pictures up with the page, not with the box that appears when
    you point at one. */
 @media (min-width: 641px) {
-  .gnews-grid { margin-inline: calc(-0.6rem - 1px); }
+  .gnews-grid {
+    margin-inline: calc(-0.6rem - 1px);
+  }
 }
 
 /* Four small covers per console. Without the 0 minimum, one that fails to load
    makes room for its name and pushes the row off the screen. */
-.rig-covers { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rig-covers {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 
 .rig-cover {
   min-width: 0;
@@ -238,7 +294,9 @@ section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
 }
 
 /* A black logo on a black card. */
-.rig-logo[alt="PlayStation 5"] { filter: invert(1); }
+.rig-logo[alt="PlayStation 5"] {
+  filter: invert(1);
+}
 
 /* ---- Posters ------------------------------------------------------------- */
 .movies-grid,
@@ -249,11 +307,16 @@ section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
 .games-grid,
 .games-grid--compact,
 .mylist-grid {
-  grid-template-columns: repeat(auto-fill, minmax(var(--poster-min), 1fr)) !important;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(var(--poster-min), 1fr)
+  ) !important;
   gap: var(--poster-gap) !important;
 }
 
-.movie-carousel .movie-card { flex-basis: clamp(150px, 14vw, 220px) !important; }
+.movie-carousel .movie-card {
+  flex-basis: clamp(150px, 14vw, 220px) !important;
+}
 
 /* Fade the far end only: fading both sides hid the first letters of titles. */
 .movie-carousel {
@@ -267,7 +330,9 @@ section.games-library { margin-top: clamp(1.75rem, 3.5vw, 2.75rem) !important; }
   max-width: min(640px, calc(100% - 2 * var(--edge)));
 }
 
-.doom-hero-cast { padding-inline: var(--edge); }
+.doom-hero-cast {
+  padding-inline: var(--edge);
+}
 
 /* These sit inside the page edges. At full screen width they ran off the
    right-hand side. */
@@ -316,7 +381,9 @@ section.marvel-phase-hero {
 
 /* ---- Small leftovers ----------------------------------------------------- */
 /* Showed as an empty grey bar until a filter was used. */
-.discover-count:empty { display: none; }
+.discover-count:empty {
+  display: none;
+}
 
 .back-btn {
   min-height: 44px;
@@ -349,10 +416,16 @@ section.marvel-phase-hero {
   }
 
   .movie-poster-wrap .info-btn,
-  .theater-info { top: 0; right: 0; }
+  .theater-info {
+    top: 0;
+    right: 0;
+  }
 
   .card-trailer,
-  .theater-trailer { bottom: 0; left: 0; }
+  .theater-trailer {
+    bottom: 0;
+    left: 0;
+  }
 
   /* style.css sets a 12px floor for text on phones. These were missed. */
   .card-rating,
@@ -375,7 +448,9 @@ section.marvel-phase-hero {
   .radar-status,
   .radar-news-empty,
   .rig-count,
-  .gnews-lead-kicker { font-size: 0.75rem !important; }
+  .gnews-lead-kicker {
+    font-size: 0.75rem !important;
+  }
 }
 
 /* ---- Phones -------------------------------------------------------------- */
@@ -387,10 +462,14 @@ section.marvel-phase-hero {
   .theater-grid,
   .games-grid,
   .games-grid--compact,
-  .mylist-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .mylist-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
 
   /* Two and a bit, so it's clear the row scrolls. */
-  .movie-carousel .movie-card { flex-basis: 38vw !important; }
+  .movie-carousel .movie-card {
+    flex-basis: 38vw !important;
+  }
 
   .hero-actions,
   .marvel-hero-actions {
@@ -413,10 +492,17 @@ section.marvel-phase-hero {
   }
 
   /* Room between the buttons and the cast row pinned to the bottom. */
-  section.doom-hero { padding-bottom: 222px !important; }
+  section.doom-hero {
+    padding-bottom: 222px !important;
+  }
 
-  .tv-row-head { flex-wrap: wrap; row-gap: 0.25rem; }
-  .tv-row-count { flex: 1 1 100%; }
+  .tv-row-head {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+  }
+  .tv-row-count {
+    flex: 1 1 100%;
+  }
 
   /* Runs to the edge of the screen, like the genres below it, with part of a
      third poster showing so it's clear the row scrolls. */
@@ -428,15 +514,23 @@ section.marvel-phase-hero {
     scrollbar-width: none;
   }
 
-  .shelf-row::-webkit-scrollbar { display: none; }
-  .shelf-head a { padding-block: 0.8rem; }
+  .shelf-row::-webkit-scrollbar {
+    display: none;
+  }
+  .shelf-head a {
+    padding-block: 0.8rem;
+  }
 
   /* News after the lead story becomes a list, the shape TV already uses. As
      full-width cards, Games was 20 phone screens long. */
   .gnews-grid,
-  .news-grid { gap: 0.4rem !important; }
+  .news-grid {
+    gap: 0.4rem !important;
+  }
 
-  .gnews-grid { grid-template-columns: minmax(0, 1fr); }
+  .gnews-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 
   .gnews-grid .gnews-card,
   .news-grid .news-card:not(.news-card--large) {
@@ -458,12 +552,20 @@ section.marvel-phase-hero {
     border-radius: 6px;
   }
 
-  .news-grid .news-card:not(.news-card--large) .news-card-body { padding: 0; }
-  .news-grid .news-card:not(.news-card--large) .news-pill { display: none; }
-  .news-grid .news-card:not(.news-card--large) .news-card-media--placeholder { font-size: 1.4rem; }
+  .news-grid .news-card:not(.news-card--large) .news-card-body {
+    padding: 0;
+  }
+  .news-grid .news-card:not(.news-card--large) .news-pill {
+    display: none;
+  }
+  .news-grid .news-card:not(.news-card--large) .news-card-media--placeholder {
+    font-size: 1.4rem;
+  }
 
   /* The headline was cut off: it sat on top of a picture too short for it. */
-  .gnews-lead-img { aspect-ratio: 16 / 9; }
+  .gnews-lead-img {
+    aspect-ratio: 16 / 9;
+  }
 
   .gnews-lead-body {
     position: static;
@@ -483,8 +585,12 @@ section.marvel-phase-hero {
     scrollbar-width: none;
   }
 
-  .discover-chips::-webkit-scrollbar { display: none; }
-  .discover-chip { flex: 0 0 auto; }
+  .discover-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .discover-chip {
+    flex: 0 0 auto;
+  }
 
   .discover-filter-row--inputs {
     display: grid !important;
@@ -492,15 +598,23 @@ section.marvel-phase-hero {
     align-items: end !important;
   }
 
-  .discover-reset { width: 100%; }
+  .discover-reset {
+    width: 100%;
+  }
 
   /* The logo is sized so nothing in the header overlaps it. */
-  .logo { font-size: 1.5rem !important; }
+  .logo {
+    font-size: 1.5rem !important;
+  }
 
   /* The movie pop-up opened on a poster as tall as the phone, with the title
      below the fold. Now the poster sits beside the title. */
-  .info-backdrop { height: 230px !important; }
-  .info-content { display: block !important; }
+  .info-backdrop {
+    height: 230px !important;
+  }
+  .info-content {
+    display: block !important;
+  }
 
   .info-poster {
     float: left;
@@ -508,25 +622,39 @@ section.marvel-phase-hero {
     margin: 0 0.9rem 0.6rem 0;
   }
 
-  .info-title { font-size: 1.8rem !important; }
+  .info-title {
+    font-size: 1.8rem !important;
+  }
 
   .info-cta,
-  .info-user-media { clear: both; }
+  .info-user-media {
+    clear: both;
+  }
 
   .info-cta {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .info-cta > * { padding-inline: 0.5rem !important; }
-  .info-cta > :nth-child(3) { grid-column: 1 / -1; }
+  .info-cta > * {
+    padding-inline: 0.5rem !important;
+  }
+  .info-cta > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
 
-  .about-hero { padding: 1.25rem !important; }
-  .about-hero-text h1 { font-size: 2.2rem; }
+  .about-hero {
+    padding: 1.25rem !important;
+  }
+  .about-hero-text h1 {
+    font-size: 2.2rem;
+  }
 }
 
 @media (max-width: 380px) {
-  .logo { font-size: 1.3rem !important; }
+  .logo {
+    font-size: 1.3rem !important;
+  }
 
   .nav-right > a[href="/login"],
   .nav-right > a[href="/signup"] {
