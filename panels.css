@@ -1194,6 +1194,177 @@ button.info-cast-card {
   margin-bottom: 1.25rem;
 }
 
+/* "I watched this", among a title's buttons. The form and what's been logged
+   take a line of their own under them. */
+.log-box {
+  display: contents;
+}
+
+.log,
+.info-cta .log__form {
+  flex: 1 0 100%;
+}
+
+.log {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.log__line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+}
+
+.log__line.is-open {
+  display: block;
+}
+
+.log__day {
+  font-weight: 600;
+}
+
+.log__heart {
+  color: var(--red-text);
+}
+
+.log__note {
+  flex: 1 0 100%;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.log__edit {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red-text);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.log__form {
+  display: grid;
+  gap: 1rem;
+  max-width: 34rem;
+  padding: 1.25rem;
+  border-radius: var(--r-2);
+  background: var(--lift);
+}
+
+.log__form input[type="date"] {
+  max-width: 12rem;
+}
+
+.tick {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  margin-block: -0.35rem;
+  font-weight: 500;
+}
+
+.tick input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--red);
+}
+
+/* Five stars filled up to --share. */
+.rated {
+  display: inline-block;
+  width: 6.6em;
+  height: 1.17em;
+  background: linear-gradient(
+    to right,
+    var(--gold) var(--share),
+    #55585f var(--share)
+  );
+  -webkit-mask: var(--icon) 0 50% / 1.32em 1.17em repeat-x;
+  mask: var(--icon) 0 50% / 1.32em 1.17em repeat-x;
+}
+
+/* Picking stars: ten halves side by side, each a radio button. */
+.stars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1rem;
+  border: 0;
+  padding: 0;
+}
+
+.stars legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+.stars__row {
+  display: flex;
+}
+
+.stars__row:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.stars__half {
+  position: relative;
+  width: 1.5rem;
+  height: 3rem;
+  cursor: pointer;
+}
+
+.stars__half::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #6b6e76;
+  -webkit-mask: var(--icon) 0 50% / 3rem 2.66rem no-repeat;
+  mask: var(--icon) 0 50% / 3rem 2.66rem no-repeat;
+}
+
+.stars__half:nth-child(even)::before {
+  -webkit-mask-position: -1.5rem 50%;
+  mask-position: -1.5rem 50%;
+}
+
+.stars__half input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.stars__row:has(:checked) .stars__half::before {
+  background: var(--gold);
+}
+
+.stars__half:has(:checked) ~ .stars__half::before {
+  background: #6b6e76;
+}
+
+@media (hover: hover) {
+  .stars__row:hover .stars__half::before {
+    background: var(--gold);
+  }
+
+  .stars__row:hover .stars__half:hover ~ .stars__half::before {
+    background: #6b6e76;
+  }
+}
+
+.stars:not(:has(:checked)) [data-log-clear] {
+  visibility: hidden;
+}
+
 .info-providers-link {
   display: inline-block;
   margin-top: 0.75rem;

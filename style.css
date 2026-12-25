@@ -474,6 +474,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="date"],
 select,
 textarea {
   width: 100%;
@@ -636,6 +637,12 @@ header:has(> .navbar) {
 .nav-links {
   display: flex;
   gap: 0.25rem;
+}
+
+.nav-links a,
+.nav-text,
+.nav-more .btn {
+  white-space: nowrap;
 }
 
 .nav-links a,
@@ -1472,6 +1479,280 @@ a.soon__title:hover {
   background: var(--lift-2);
 }
 
+/* ---- this week ---- */
+
+.premieres {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+  gap: 1.5rem 2.5rem;
+}
+
+.premiere {
+  display: grid;
+  grid-template-columns: clamp(7rem, 26vw, 12rem) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1rem, 2vw, 1.5rem);
+}
+
+.premiere__art img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-2);
+  background: var(--lift);
+  object-fit: cover;
+}
+
+.premiere__text {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.premiere__title {
+  font: 400 clamp(1.75rem, 3vw, 2.5rem) / 0.95 var(--font-title);
+}
+
+.premiere__title a {
+  text-decoration: none;
+}
+
+.premiere__title a:hover {
+  text-decoration: underline;
+}
+
+.premiere__when {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.premiere__story {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+/* ---- diary and stats ---- */
+
+.watches + .watches,
+.keep {
+  margin-top: 2.5rem;
+}
+
+.watches .sec-title {
+  margin-bottom: 0.75rem;
+}
+
+.watch {
+  display: grid;
+  grid-template-columns: 3.25rem 54px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4rem 0.9rem;
+  padding: 0.8rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.watch.is-open {
+  display: block;
+}
+
+.watch__day {
+  color: var(--mute);
+  font-size: var(--t-2);
+  line-height: 1.1;
+}
+
+.watch__day b {
+  display: block;
+  color: var(--gold);
+  font: 400 2.125rem / 0.95 var(--font-title);
+}
+
+.watch__pic {
+  width: 54px;
+  height: 81px;
+  border-radius: var(--r-1);
+  background: var(--lift);
+  object-fit: cover;
+}
+
+.watch__title {
+  font-size: var(--t-5);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.watch__title a {
+  text-decoration: none;
+}
+
+.watch__title a:hover {
+  text-decoration: underline;
+}
+
+.watch__title span {
+  color: var(--mute);
+  font-weight: 400;
+}
+
+.watch__said {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.2rem;
+}
+
+.watch__said:empty {
+  display: none;
+}
+
+.watch .log__note {
+  margin-top: 0.25rem;
+}
+
+/* A picture that's gone from TMDB leaves its dark frame, not a broken icon. */
+img.is-gone {
+  opacity: 0;
+}
+
+/* The file box itself is hidden; its label is the button. */
+.btn--file {
+  position: relative;
+  cursor: pointer;
+}
+
+.btn--file input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.btn--file:focus-within {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.keep .sec-note {
+  margin-top: 0.75rem;
+}
+
+.stats__years {
+  margin-bottom: 1.5rem;
+}
+
+.tallies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem clamp(1.5rem, 5vw, 4rem);
+}
+
+.tally b {
+  display: block;
+  color: var(--gold);
+  font: 400 clamp(3.25rem, 8vw, 5rem) / 0.9 var(--font-title);
+}
+
+.best {
+  margin-block: 2.25rem;
+}
+
+.best ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 11rem));
+  gap: 0.75rem;
+  margin-top: 0.9rem;
+}
+
+.best li {
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.best img,
+.best .tile__blank {
+  display: grid;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-2);
+  object-fit: cover;
+}
+
+.best .rated {
+  font-size: clamp(0.6rem, 2.6vw, 1rem);
+}
+
+.bars {
+  min-width: 0;
+}
+
+.bars ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin-top: 0.9rem;
+}
+
+.bars li {
+  display: grid;
+  grid-template-rows: 1.4rem 7rem 1.5rem;
+  text-align: center;
+}
+
+.bars__n {
+  color: var(--gold);
+  font-size: var(--t-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.bars__bar {
+  align-self: end;
+  height: max(2px, var(--tall));
+  border-radius: var(--r-1) var(--r-1) 0 0;
+  background: var(--gold);
+}
+
+.bars__bar[style="--tall:0%"] {
+  background: #55585f;
+}
+
+.bars__name {
+  color: var(--mute);
+  font-size: var(--t-2);
+  line-height: 1.5rem;
+}
+
+/* ---- post maker ---- */
+
+.maker {
+  display: grid;
+  grid-template-columns: minmax(0, 27rem) minmax(0, 30rem);
+  align-items: start;
+  gap: 1.5rem 2.5rem;
+}
+
+.maker__pic {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--lift);
+}
+
+.maker__side {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.maker__side > .btn {
+  justify-self: start;
+}
+
 /* ---- news ---- */
 
 .wire .chips {
@@ -1933,6 +2214,18 @@ a.soon__title:hover {
 
 /* ---- smaller screens ---- */
 
+/* Small laptops: every page still fits in one line beside the search box. */
+@media (min-width: 1181px) and (max-width: 1340px) {
+  .nav-links a,
+  .nav-text {
+    padding-inline: 0.5rem;
+  }
+
+  #playIntroNavBtn {
+    display: none;
+  }
+}
+
 @media (max-width: 1180px) {
   .navbar {
     gap: 0.5rem;
@@ -2179,6 +2472,20 @@ a.soon__title:hover {
 
   .wire__item--lead .wire__text {
     padding: 1.1rem;
+  }
+
+  .maker {
+    grid-template-columns: 1fr;
+  }
+
+  .watch {
+    grid-template-columns: 2.5rem 46px minmax(0, 1fr) auto;
+    gap: 0.4rem 0.75rem;
+  }
+
+  .watch__pic {
+    width: 46px;
+    height: 69px;
   }
 
   .soon__row {

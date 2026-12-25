@@ -40,6 +40,7 @@ import {
   searchTitles,
   fetchWhereToWatch,
   accountsAreOn,
+  fetchThisWeek,
   fetchGenres,
   discoverMovies,
   fetchPersonDetails
@@ -53,8 +54,12 @@ import { saveButton, skeletonCards } from "./views/_cards";
 import { handleWireClick } from "./views/_wire";
 import { esc, posterUrl, wallPictures } from "./views/_ui";
 import { showDetail } from "./views/_showDetail";
+import { attachLog, logBox } from "./views/_log";
+import { attachPostMaker, renderPostMaker } from "./views/postMaker";
+import { saveFile } from "./services/saveFile";
+import { listDiary, restoreBackup, toBackup, toLetterboxd } from "./services/diary";
 import { setSpoilersHidden } from "./services/spoilers";
-import { daysUntil, toIcs } from "./services/calendar";
+import { daysUntil, isoDay, toIcs } from "./services/calendar";
 import { watchForSlowServer } from "./services/wake";
 import {
   listWatchlist,
@@ -256,7 +261,7 @@ async function render(st = state.Home) {
       ? `${st.header} | Cinemetrics`
       : "Cinemetrics | Movies, TV and games";
 
-  setRobotsMeta(st === state.ViewNotFound || Boolean(st._entityNotFound));
+  setRobotsMeta(st === state.ViewNotFound || Boolean(st._entityNotFound) || Boolean(st.unlisted));
 
   const mainContent = await Main(st);
 
@@ -292,6 +297,8 @@ async function render(st = state.Home) {
   attachServicesHandler();
   attachPersonClickHandler();
   attachMyListTabs();
+  attachDiaryHandlers();
+  attachPostMakerHandlers();
   attachHotTakesTabs();
   attachDoomsdayCountdown();
   attachHeroSlideshows();
@@ -440,12 +447,7 @@ function attachDatesHandler() {
     } catch {
       return;
     }
-    const url = URL.createObjectURL(new Blob([toIcs([item])], { type: "text/calendar" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${item.title.replace(/[^\p{L}\p{N} ]/gu, "").trim() || "release"}.ics`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    saveFile(`${item.title.replace(/[^\p{L}\p{N} ]/gu, "").trim() || "release"}.ics`, toIcs([item]), "text/calendar");
     showToast(`Calendar file saved. Open it to add ${item.title}.`, "success", 4000);
   });
 }
@@ -475,6 +477,9 @@ async function fillPosterWall() {
   const posters = state.Home.trending.filter(m => m.poster_path).map(m => posterUrl(m.poster_path));
   wall.innerHTML = wallPictures(posters);
 }
+
+// Saved titles can outlive their poster's address on TMDB.
+document.addEventListener("error", e => e.target.tagName === "IMG" && e.target.classList.add("is-gone"), true);
 
 // The server sleeps between visits. Say so instead of leaving a blank wait.
 window.addEventListener("api:slow", e => {
@@ -950,12 +955,60 @@ function attachWatchlistHandler() {
     }
   });
 
-  // When /my-list is showing and localStorage changes, re-render.
+  // When /my-list is showing and localStorage changes, re-render. With a title
+  // open over it the address is the title's, so only the list is redrawn.
   window.addEventListener("watchlist:change", () => {
-    if (location.pathname !== "/my-list") return;
-    render(state.MyList);
+    if (location.pathname === "/my-list") render(state.MyList);
+    else if (document.querySelector("#myListBody")) paintMyList();
+    else return;
     loadWhereToWatch();
   });
+}
+
+// The diary: logging from a title, and the Diary and Stats tabs on My List.
+function attachDiaryHandlers() {
+  if (document.__diaryBound) return;
+  document.__diaryBound = true;
+  attachLog({ toast: showToast, repaint: () => document.querySelector("#myListBody") && paintMyList() });
+
+  document.addEventListener("click", e => {
+    const year = e.target.closest("[data-stats-year]");
+    if (year) {
+      state.MyList.year = year.dataset.statsYear;
+      paintMyList();
+      document.querySelector(`[data-stats-year="${state.MyList.year}"]`)?.focus();
+    }
+    if (e.target.closest("[data-diary-backup]")) {
+      saveFile(`cinemetrics-backup-${isoDay(new Date())}.json`, toBackup(), "application/json");
+      showToast("Backup saved. Keep it somewhere safe.", "success", 4000);
+    }
+    if (e.target.closest("[data-diary-letterboxd]")) {
+      saveFile("cinemetrics-for-letterboxd.csv", toLetterboxd(listDiary()), "text/csv");
+      showToast("File saved. Bring it in at letterboxd.com/import.", "success", 5000);
+    }
+  });
+
+  document.addEventListener("change", async e => {
+    const [file] = (e.target.matches("[data-diary-restore]") && e.target.files) || [];
+    if (!file) return;
+    const back = restoreBackup(await file.text());
+    if (!back) return showToast("That isn't a Cinemetrics backup.", "error", 4000);
+    const n = back.diary + back.list;
+    showToast(n ? `Brought back ${back.diary} diary ${back.diary === 1 ? "entry" : "entries"} and ${back.list} saved ${back.list === 1 ? "title" : "titles"}.` : "Everything in that backup is already here.", "success", 5000);
+  });
+}
+
+function attachPostMakerHandlers() {
+  if (document.__postBound) return;
+  document.__postBound = true;
+  attachPostMaker(state.PostMaker, showToast);
+}
+
+// The facts behind This Week and the post maker, asked for once a visit.
+async function loadThisWeek() {
+  if (state.ThisWeek.saved) return;
+  const saved = await fetchThisWeek();
+  for (const page of [state.ThisWeek, state.PostMaker]) Object.assign(page, { saved, failed: !saved });
 }
 
 // -------- Road to Secret Wars --------
@@ -1026,7 +1079,7 @@ function attachMyListTabs() {
   if (!tabs.length) return;
   tabs.forEach(btn => {
     btn.addEventListener("click", () => {
-      const next = ["users", "bots"].includes(btn.dataset.tab) ? btn.dataset.tab : "list";
+      const next = btn.dataset.tab;
       const url = new URL(window.location.href);
       if (next === "list") url.searchParams.delete("tab");
       else url.searchParams.set("tab", next);
@@ -1152,10 +1205,14 @@ function attachSaveButton(body) {
     btn.classList.toggle("info-save-btn--saved", saved);
   };
   paint();
+  // Logging a watch can take the title off the list, so follow the list itself.
+  window.addEventListener("watchlist:change", function follow() {
+    if (btn.isConnected) paint();
+    else window.removeEventListener("watchlist:change", follow);
+  });
   btn.addEventListener("click", () => {
     const added = toggleWatchlist(item) === "added";
     showToast(added ? `"${item.title}" added to My List` : "Removed from My List", added ? "success" : "info");
-    paint();
   });
 }
 
@@ -1401,6 +1458,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
               : ""
           }
           <button type="button" class="btn" data-share="/movie/${data.id}" data-share-title="${escapeHtml(data.title)}"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share</button>
+          ${logBox(data)}
         </div>
 
         <div class="info-providers">
@@ -1450,7 +1508,7 @@ async function showMovieDetails(body, movieId, { page = false } = {}) {
               </button>
             </div>
           `
-              : `<p class="info-rate-login-hint">Log in to rate this movie and track what you've watched.</p>`
+              : `<p class="info-rate-login-hint">Log in to add your rating to the site's score.</p>`
           }
         </div>
 
@@ -2692,6 +2750,18 @@ router
       if (new URLSearchParams(window.location.search).get("tab") === "about") return router.navigate("/about");
       render(state.MyList);
       loadWhereToWatch();
+    },
+    "/this-week": async () => {
+      const waiting = !state.ThisWeek.saved;
+      render(state.ThisWeek);
+      await loadThisWeek();
+      if (waiting && location.pathname === "/this-week") render(state.ThisWeek);
+    },
+    // Not in the menu: for making a post to put up by hand.
+    "/post-maker": async () => {
+      render(state.PostMaker);
+      await loadThisWeek();
+      renderPostMaker(state.PostMaker);
     },
     "/privacy": () => render(state.Privacy),
     "/movie/:id": ({ data }) => renderDetailPage("movie", data.id),

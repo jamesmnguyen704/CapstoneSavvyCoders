@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { cardFor, withCard } from "./linkCard.js";
+import { cardFor, weekCard, withCard } from "./linkCard.js";
 
 const written = fs.readFileSync(new URL("../../index.html", import.meta.url), "utf8").replace(/\s*\n\s*/g, " ");
 // What the build makes of it: no quotes where HTML doesn't need them.
@@ -46,4 +46,13 @@ test("long descriptions end on a whole word", () => {
 test("without a picture the site's own stays, and without a title there's no card", () => {
   assert.match(withCard(page, cardFor({ title: "X" }, "/movie/1")), /og:image content=\S+social-card\.jpg>/);
   assert.equal(cardFor({ message: "Could not load" }, "/movie/1"), null);
+});
+
+test("This Week's link names the films that are out", () => {
+  const saved = { releases: [{ id: 1, title: "A", date: "2026-12-25", poster_path: "/p.jpg", backdrop_path: "/a.jpg" }, { id: 2, title: "Later", date: "2027-02-01", poster_path: "/l.jpg" }] };
+  const html = withCard(page, weekCard(saved, new Date(2026, 11, 24)));
+  assert.equal(of(html, "og:title"), "This week in movies, Dec 21 to 27 | Cinemetrics");
+  assert.match(of(html, "og:description"), /^Out this week: A\. /);
+  assert.equal(of(html, "og:image"), "https://image.tmdb.org/t/p/w1280/a.jpg");
+  assert.equal(weekCard({ releases: [] }), null);
 });

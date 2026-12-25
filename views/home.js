@@ -1,5 +1,5 @@
 // File: views/home.js
-// Purpose: Home: featured films, the Marvel countdown, what's in theaters, the
+// Purpose: Home: featured films, what they saved to watch, the Marvel countdown, what's in theaters, the
 //          games shelf, dates to look forward to, the full movie browser, news.
 // Notes:   State comes from the router. The picker and its timer are in
 //          index.js (attachHomeHero).
@@ -8,13 +8,16 @@ import html from "html-literal";
 import { browseAllSection } from "./movies";
 import { escapeAttr, movieCard } from "./_cards";
 import { comingUpSection } from "./_comingUp";
+import { savedCard } from "./myList";
 import { LIBRARY_SIZE, gameCard, shelfGames } from "./games";
 import { dayLabel, filmState, viewerRegion } from "./_marvelData";
 import { roadStrip, roadSummary } from "./_road";
 import { pageHead, sectionHead } from "./_ui";
 import { wire } from "./_wire";
 import { aboutTheScreen } from "../services/newsFilter";
+import { entriesFor } from "../services/diary";
 import { readRoad } from "../services/road";
+import { listWatchlist, typeOf } from "../services/watchlist";
 
 const TMDB_IMG = "https://image.tmdb.org/t/p";
 
@@ -106,6 +109,9 @@ function shelf(title, href, linkText, cards) {
     </section>`;
 }
 
+// Saved titles they haven't logged as watched, newest first.
+const upNext = () => listWatchlist().filter(i => !entriesFor(i.id, typeOf(i)).length).slice(0, 12);
+
 export const homeDates = st => comingUpSection(st.releases || {}, { limit: 6, more: "/theaters" });
 
 export const homeNews = news =>
@@ -124,6 +130,7 @@ export default st => {
   return html`
     <main class="page" id="main" tabindex="-1">
       ${hero(featured)}
+      ${shelf("Up next", "/my-list", "See My List", upNext().map(i => savedCard(i)))}
       <p class="band intro">What's worth watching, where it's streaming and what's coming next, for movies, TV and games. No account needed.</p>
       ${marvelCountdown()}
       ${shelf("In theaters now", "/theaters", "Find tickets near you", inTheaters.map(m => movieCard(m)))}

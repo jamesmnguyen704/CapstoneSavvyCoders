@@ -1,6 +1,7 @@
 // File: services/api.js
 // Purpose: Thin client wrappers around backend endpoints used by the frontend.
 // Notes: Centralizes API base URL and error handling so views can call simple helpers.
+import { gather } from "../netlify/lib/week.js";
 import axios from "axios";
 
 // Determine API base URL from build-time env `VITE_BACKEND_URL` (set on Netlify)
@@ -411,6 +412,23 @@ export async function fetchWhereToWatch(items) {
     return Object.fromEntries(found.flat());
   } catch (err) {
     console.error("WHERE TO WATCH ERROR:", err);
+    return null;
+  }
+}
+
+// This Week's facts. The saved copy answers even while the server is asleep. If
+// Netlify has none, or on a computer without Netlify, ask the server directly.
+export async function fetchThisWeek() {
+  try {
+    const saved = await fetch("/api/this-week", { signal: AbortSignal.timeout(8000) });
+    if (saved.ok) return await saved.json();
+  } catch {
+    /* ask the server */
+  }
+  try {
+    return await gather(async path => (await axios.get(API_BASE + path)).data, null);
+  } catch (err) {
+    console.error("THIS WEEK ERR:", err.message);
     return null;
   }
 }

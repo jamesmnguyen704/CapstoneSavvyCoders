@@ -12,6 +12,25 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## This Week, post maker, diary with stars and stats, Up next (2026-12-25, branch `feat/this-week-diary`)
+
+- **Goal:** James said yes to a This Week page and a post maker, "and more" like
+  Apple TV and Letterboxd.
+- **New:** `/this-week`, which loads even while the server sleeps; `/post-maker`
+  (not in the menu) for a picture and words to post by hand; "I watched this" with
+  half stars, a date and a note on every movie and show; Diary and Stats tabs on
+  My List; a backup file and a Letterboxd file; "Up next" on Home.
+- **Also:** the Hot Takes link leaves the menu while the database is off; the menu
+  stays on one line at every laptop width; a poster that's gone from TMDB leaves a
+  dark frame, not a broken icon.
+- **No server code changed.** It works with the version Render runs now.
+- **Nothing posts by itself.** The post maker has no account and no key.
+- **Tests run:** 87 small tests and 17 browser tests, all passing here, and the
+  pages and pictures looked at with live data at phone and computer size.
+- **Not tested:** a real phone (its share sheet and file saving above all); Safari;
+  a real import on letterboxd.com; the morning and evening renewal, which Netlify
+  runs on the live site only.
+
 ## TV in search and My List, "My services", link previews, automatic tests (2026-12-24, branch `feat/tv-lists-services`)
 
 - **Goal:** James: "anything else goes" to the five code-only jobs, "MongoDB is a
@@ -20,8 +39,10 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
   List; Paramount+; a preview picture and words for each shared movie or show
   link; log-in and sign-up put away while the database is off; real services
   named on posters before cable channels.
-- **Server code changed**, so a merge deploys Render too. Until it does, search
-  finds movies only, and Home's service filter says it isn't answering.
+- **Merged 2026-12-24 at 1:23 PM Central** (PR #79) and live on Netlify. Render was
+  still running the version before PR #78 at 12:49 AM on December 25. It needs a
+  Manual Deploy from its dashboard. Until then search finds movies only, and
+  Home's service filter says it isn't answering.
 - **Tests run:** 69 small tests and 10 browser tests, all passing here. The pages
   were also looked at with live data at phone and computer size.
 - **Not tested:** a real phone; a real chat app fetching a preview; anything that

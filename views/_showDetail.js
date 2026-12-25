@@ -1,6 +1,7 @@
 // File: views/_showDetail.js
 // Purpose: What a TV show's pop-up and page show. Same layout as a movie's.
 import { saveButton } from "./_cards.js";
+import { logBox } from "./_log.js";
 import { esc } from "./_ui.js";
 
 const TMDB = "https://image.tmdb.org/t/p";
@@ -38,6 +39,7 @@ export function showDetail(show, { heading = "h2" } = {}) {
         <div class="info-cta">
           ${saveButton({ ...show, type: "show" })}
           <button type="button" class="btn" data-share="/show/${show.id}" data-share-title="${esc(show.name)}"><i class="fa-solid fa-share-nodes" aria-hidden="true"></i> Share</button>
+          ${logBox({ ...show, type: "show" })}
         </div>
         <div class="info-providers">
           <${sub}>Where to watch</${sub}>

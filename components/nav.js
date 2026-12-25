@@ -1,6 +1,6 @@
 // File: components/nav.js
 // Purpose: The top bar: logo, pages, movie search, account links.
-// Notes:   Under 1100px the pages, account links and intro move into the menu,
+// Notes:   Under 1180px the pages, account links and intro move into the menu,
 //          and search opens from its own button. Handlers are in index.js.
 import html from "html-literal";
 import navItem, { navItemsData, mobileMenu } from "./navItems.js";

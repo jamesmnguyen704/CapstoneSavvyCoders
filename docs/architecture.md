@@ -27,6 +27,7 @@ Every page is built from the same few functions, so pages can't drift apart:
 | `views/_services.js` | "Only my services": the switch and the service picker, on Home, TV and My List |
 | `views/_wire.js` | `wire`: the one news layout, with the spoiler shield and topic chips |
 | `views/_comingUp.js` | The dated list of movies and games |
+| `views/_log.js` | "I watched this": the button, the star form and the logged lines |
 | `style.css` | Tokens and everything on a page |
 | `panels.css` | Pop-ups, comments, toasts, the Marvel tracker |
 | `icons.css` | Only the icons in use (Font Awesome class names). Add a line to add one |
@@ -53,13 +54,40 @@ separately, so a saved title is its type *and* its number; entries from before
 server (`/movies/discover?services=8|1796`), which repeats the services in its
 answer. A page that doesn't see them back shows nothing rather than every movie.
 
+**The diary** (`services/diary.js`, key `cm_diary_v1`) is on the device too. Each
+watch is its own entry, so a second viewing adds a line. My List shows it at
+`?tab=diary` and adds it up at `?tab=stats` (`views/_diary.js`). Every change fires
+`diary:change`; `attachLog` and My List redraw from that. Backups and the
+Letterboxd file are made in the browser. `restoreBackup` accepts only the shapes
+the site writes, because what's in the file ends up on the page. Home's "Up next"
+is My List minus the diary.
+
+**This Week (`/this-week`) loads while the server sleeps.** Every social post
+links to it, so it can't depend on Render being awake:
+
+| Piece | Job |
+|---|---|
+| `netlify/lib/week.js` | Asks the server for dates and shows, and decides when the saved copy is old (3 hours) |
+| `netlify/lib/savedWeek.js` | Keeps that copy in Netlify Blobs, one for the whole site, previews included |
+| `netlify/functions/this-week.mjs` | `GET /api/this-week`: the saved copy at once, renewed after the visitor has been answered |
+| `netlify/functions/this-week-renew.mjs` | Renews it morning and evening. Runs twice each time, because the first run may only wake the server |
+| `services/week.js` | Works out "this week" from the dates, in the visitor's browser, and writes the captions |
+
+A copy the server can't renew stays up. With no copy at all, the page asks the
+server itself. Dates are US dates of any kind, so the words say "out", never "in
+theaters". Shows are only those Nielsen has counted.
+
+**The post maker (`/post-maker`)** turns the same facts into a picture (drawn by
+`services/postPicture.js`, loaded only there) and words to post by hand. It's not
+in the menu or in search engines, and it has no connection to any social account.
+
 **While the database is off,** `/status` says `accounts: false`, and the site puts
-away log-in, sign-up and ratings instead of letting people fill in a form that
+away log-in, sign-up, ratings and the Hot Takes link instead of letting people fill in a form that
 can't work. They come back by themselves when the database does.
 
 **Shared links.** Chat apps don't run JavaScript, so
 `netlify/edge-functions/link-preview.js` writes a title's own words and picture
-into the page for them. Only their user agents match it; visitors never do.
+into the page for them, and this week's films for `/this-week`. Only their user agents match it; visitors never do.
 
 **Not-found pages.** The build copies `index.html` to `404.html`. Netlify serves
 it with a real 404 status for anything `_redirects` doesn't list. A new route

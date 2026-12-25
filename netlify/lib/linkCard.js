@@ -1,8 +1,10 @@
 // File: netlify/lib/linkCard.js
 // Purpose: Turns the site's general link preview into one for a single movie or
-//          show: its own title, sentence and picture.
+//          show, or for This Week: its own title, sentence and picture.
 // Notes:   Used by netlify/edge-functions/link-preview.js. Kept apart so it can
 //          be tested without Netlify (linkCard.test.js).
+
+import { thisWeek, weekLabel } from "../../services/week.js";
 
 const SITE = "https://capstonesavvycoders.netlify.app";
 
@@ -25,6 +27,20 @@ export function cardFor(item, path) {
     description: clip(item.overview) || `Cast, trailer and where to watch ${name}.`,
     image: art && `https://image.tmdb.org/t/p/${art}`,
     url: SITE + path
+  };
+}
+
+// This Week's link says which films, so a post that carries it needs no more.
+export function weekCard(saved, now = new Date()) {
+  const week = thisWeek(saved, now);
+  const names = week.opening.slice(0, 4).map(f => f.title);
+  if (!names.length) return null;
+  const art = week.opening.find(f => f.backdrop_path);
+  return {
+    title: `This week in movies, ${weekLabel(week)} | Cinemetrics`,
+    description: clip(`Out this week: ${names.join(", ")}. See what's next and what everyone's watching.`),
+    image: art ? `https://image.tmdb.org/t/p/w1280${art.backdrop_path}` : null,
+    url: `${SITE}/this-week`
   };
 }
 

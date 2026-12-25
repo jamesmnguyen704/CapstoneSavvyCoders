@@ -11,6 +11,7 @@ export default () => html`
     <section class="band prose">
       ${sectionHead({ title: "Kept on your device" })}
       <ul class="bullets">
+        <li>Your diary: what you watched, when, your stars and your notes. The files you save from it are made on your device too</li>
         <li>My List, the titles you've ticked on the Marvel tracker, and whether spoilers are hidden</li>
         <li>The ZIP code you typed on In Theaters, and the streaming services you picked</li>
         <li>If you log in, the pass that keeps you logged in</li>

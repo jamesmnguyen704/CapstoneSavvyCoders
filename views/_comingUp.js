@@ -22,7 +22,7 @@ export function calendarButton(row) {
   return `<button type="button" class="btn btn--small" data-ics="${data}" aria-label="Add date of ${esc(row.title)} to your calendar"><i class="fa-regular fa-calendar-plus" aria-hidden="true"></i> Add date</button>`;
 }
 
-function rowMarkup(row, hidden) {
+export function rowMarkup(row, hidden) {
   const count = row.days === 0 ? `<b>Out</b><span>today</span>` : `<b>${row.days}</b><span>${row.days === 1 ? "day" : "days"}</span>`;
   const thumb = row.poster
     ? `<img class="soon__pic" src="https://image.tmdb.org/t/p/w154${esc(row.poster)}" alt="" loading="lazy" />`
