@@ -36,7 +36,9 @@ function post(state) {
     return state.pair && { words: words.versus(...state.pair), facts: { pair: state.pair } };
   }
   const soon = [...week.opening.filter(f => f.days >= 0), ...week.next];
-  const film = soon.find(f => String(f.id) === String(state.film)) || soon.find(f => f.days > 0) || soon[0];
+  // Opens on the biggest film of the next two months, not just the nearest one.
+  const [biggest] = soon.filter(f => f.days > 0 && f.days <= 60).sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+  const film = soon.find(f => String(f.id) === String(state.film)) || biggest || soon[0];
   return film && { words: words.countdown(film), facts: { film, day: longDay(film.date) }, soon, film };
 }
 
