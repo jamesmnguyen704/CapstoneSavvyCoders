@@ -35,6 +35,7 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 | 🎞️ **Movies** | Trending, popular and top-rated, with genre / year / rating / sort filters, plus a movie-news wire (12 RSS sources + The Guardian) right on the home page. Every movie has its own link (`/movie/872585`) to share |
 | 📺 **TV & Streaming** | Browse by service — Netflix, HBO Max, Prime, Disney+, Apple TV+, Hulu, Peacock, Paramount+ — with details, cast and where to stream each show (`/show/1396`), and its own news |
 | 🎟️ **In Theaters** | What's playing nationwide, and ticket links near you once you enter a ZIP. No location is looked up until you do |
+| 🗓️ **This Week** | What's out now, what's next and the most-watched show on each service (`/this-week`). Served from a saved copy, so it loads even when the API is asleep |
 | 📅 **Coming up** | Movies and games on one dated list, with the days left and a button that adds the date to your calendar |
 | 🙈 **Spoiler shield** | Headlines about a film that just opened are left out of the news until you ask for them. On by default, one switch for the whole site |
 | 🎮 **Games** | What's coming next, a 14-feed gaming wire, and a personal library with cover art, plus a row on the home page next to what's in theaters |
@@ -44,7 +45,8 @@ Cinemetrics pulls live data from **TMDB**, a dozen-plus news outlets per categor
 
 |  | |
 |---|---|
-| 🔖 **My List** | Movies and shows saved to `localStorage`, no account required, with a "Pick one for me" button for nights nobody can choose |
+| 🔖 **My List** | Movies and shows saved to `localStorage`, no account required, with a "Pick one for me" button for nights nobody can choose, and an "Up next" row on the home page |
+| 📓 **Diary & Stats** | Log a movie or show with half stars, a date and a note, then see your year in numbers. Kept on your device, with a backup file and an export in Letterboxd's import format |
 | 💳 **My services** | Pick the services you pay for once, then see only what they include on Home, TV and My List |
 | ⭐ **Ratings & Watched** | A native 1-10 rating and "Mark Watched" per movie for signed-in users — Cinemetrics' own community score, kept visibly separate from TMDB's |
 

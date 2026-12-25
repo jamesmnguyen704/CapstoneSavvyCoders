@@ -16,6 +16,8 @@ const icsText = s =>
     .replace(/,/g, "\\,")
     .replace(/\r?\n/g, "\\n");
 
+export const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 export function daysUntil(iso, now = new Date()) {
   const day = parseIsoDay(iso);
   if (!day) return null;

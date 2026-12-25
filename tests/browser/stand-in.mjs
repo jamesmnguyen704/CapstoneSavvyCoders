@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import axios from "axios";
 import Parser from "rss-parser";
+import { createWeek } from "../../netlify/lib/week.js";
 
 export const SITE = "http://127.0.0.1:4173";
 const API_PORT = 4998;
@@ -69,6 +70,8 @@ function tmdb(route, params) {
   if (route === "/search/multi") return page([{ ...show(1), media_type: "tv" }, { ...movie(1), media_type: "movie" }, { id: 9, name: "A person", media_type: "person" }]);
   if (route === "/search/movie") return page([movie(1)]);
   if (route === "/discover/movie") {
+    // Films still to come: one today, then one every ten days.
+    if (params["primary_release_date.gte"] === day(0)) return page(list(id => ({ ...movie(id), release_date: day((id - 701) * 10) }), 701, 12));
     // Which services were asked for decides what comes back, as on TMDB.
     const wanted = String(params.with_watch_providers || "").split("|").filter(Boolean).map(Number);
     const all = list(movie, 100 * (params.page || 1), 20);
@@ -98,10 +101,22 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 
 // Netlify's part: real files first, then the pages listed in _redirects, then
 // the not-found page with a real 404.
+let saved = null;
+const week = createWeek({
+  store: { get: async () => saved, set: async v => (saved = v) },
+  fetchJson: async path => (await fetch(`http://127.0.0.1:${API_PORT}${path}`)).json()
+});
+
 function serveSite() {
   const routes = fs.readFileSync(path.join(DIST, "_redirects"), "utf8").split("\n").map(l => l.trim()).filter(l => l && !l.startsWith("#")).map(l => l.split(/\s+/)[0]);
   return http.createServer((req, res) => {
     const at = decodeURIComponent(new URL(req.url, SITE).pathname);
+    if (at === "/api/this-week") {
+      return week(() => {}).then(facts => {
+        res.writeHead(facts ? 200 : 503, { "Content-Type": "application/json" });
+        res.end(JSON.stringify(facts));
+      });
+    }
     const file = path.join(DIST, at);
     if (file.startsWith(DIST) && fs.existsSync(file) && fs.statSync(file).isFile()) {
       res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });

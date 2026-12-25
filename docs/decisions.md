@@ -192,3 +192,23 @@ who picked their own services sees one of those when it carries the title.
 Tests against live TMDB change every day and need a key. Tests against a fake API
 miss the server, where several of the December bugs were. So the tests run the
 real Express app and swap only what it calls out to.
+
+## 2026-12-25: the diary is on the device, not in the database
+
+Stars, dates, notes and stats work without an account, the way My List and the
+Marvel tracker do, because the database is off and most visitors won't sign up to
+write down a film. The cost is that a cleared browser or a new phone starts empty,
+so the diary has a backup file, and a Letterboxd file so nobody is stuck here.
+The signed-in 1 to 10 rating stays separate: it feeds the site's own score.
+
+## 2026-12-25: This Week is a saved copy on Netlify, not a call to the server
+
+Render's free server sleeps, and a cold start takes up to a minute. Someone coming
+from a post won't wait that long. Keeping the server awake around the clock was the
+other choice; it spends hosting hours all month and still fails when Render does.
+
+## 2026-12-25: the build doesn't reuse Parcel's cache
+
+A build that reused `.parcel-cache` left a newly added lazy file out of the page's
+import map, so the post maker's picture silently never loaded. `npm run build` now
+passes `--no-cache`. It takes about four seconds either way.

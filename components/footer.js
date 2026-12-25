@@ -8,7 +8,7 @@ export default () => html`
     <div class="site-footer__in">
       <nav class="site-footer__nav" aria-label="Footer">
         <a href="/" data-navigo>Movies</a>
-        ${navItemsData.map(i => `<a href="${i.url}" data-navigo>${i.text}</a>`).join("")}
+        ${navItemsData.map(i => `<a href="${i.url}" data-navigo${i.accounts ? " data-needs-accounts" : ""}>${i.text}</a>`).join("")}
         <a href="/big-screen" data-navigo>Big Screen for TV</a>
         <a href="/privacy" data-navigo>Privacy</a>
       </nav>

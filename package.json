@@ -7,7 +7,7 @@
   "scripts": {
     "start": "parcel serve index.html --port 1234",
     "dev": "parcel serve index.html --port 1234",
-    "build": "parcel build index.html && node -e \"const fs=require('fs');['_redirects','robots.txt','sitemap.xml','cinemetrics-journey.html','social-card.jpg'].forEach(f=>fs.copyFileSync(f,'dist/'+f));['game-covers','console-logos'].forEach(d=>fs.cpSync('Assets/'+d,'dist/Assets/'+d,{recursive:true}));fs.copyFileSync('dist/index.html','dist/404.html')\"",
+    "build": "parcel build index.html --no-cache && node -e \"const fs=require('fs');['_redirects','robots.txt','sitemap.xml','cinemetrics-journey.html','social-card.jpg'].forEach(f=>fs.copyFileSync(f,'dist/'+f));['game-covers','console-logos'].forEach(d=>fs.cpSync('Assets/'+d,'dist/Assets/'+d,{recursive:true}));fs.copyFileSync('dist/index.html','dist/404.html')\"",
     "server": "node server/start.js",
     "app:watch": "nodemon --watch ./server -e js ./server/start.js",
     "seed": "node server/scripts/seed.js",
@@ -17,6 +17,7 @@
   "author": "",
   "license": "ISC",
   "devDependencies": {
+    "@netlify/blobs": "^8.2.0",
     "@parcel/transformer-raw": "^2.16.3",
     "autoprefixer": "^10.4.21",
     "buffer": "^6.0.3",

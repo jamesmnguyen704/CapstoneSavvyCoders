@@ -1,5 +1,6 @@
 // File: views/myList.js
-// Purpose: My List: movies and shows saved on this device, plus the owner-only
+// Purpose: My List: movies and shows saved on this device, the diary of what was
+//          watched (?tab=diary) and its numbers (?tab=stats), plus the owner-only
 //          account panels (?tab=users, ?tab=bots).
 // Notes:   Saved titles live in localStorage (services/watchlist.js). Where each
 //          one streams arrives after the page does (index.js, loadWhereToWatch).
@@ -9,6 +10,7 @@ import html from "html-literal";
 import { listWatchlist, typeOf } from "../services/watchlist.js";
 import { asSeenBy, myServices, onMyServices } from "../services/myServices.js";
 import { movieCard, showCard } from "./_cards";
+import { diaryBody, statsBody } from "./_diary";
 import { PICK_FIRST, servicePicker, serviceSwitch } from "./_services";
 import { esc, pageHead, posterUrl } from "./_ui";
 
@@ -16,7 +18,7 @@ export const listKey = item => `${typeOf(item)}:${item.id}`;
 
 // Saved items are a compact copy (id, type, title, poster_path, year,
 // vote_average). Reshape to the field names the cards read.
-function card(item, where) {
+export function savedCard(item, where) {
   const saved = { ...item, availability: asSeenBy(where?.[listKey(item)], myServices()) };
   return typeOf(item) === "show"
     ? showCard({ ...saved, name: item.title, first_air_date: item.year ? `${item.year}-01-01` : "" }, { meta: `${item.year ? `${item.year}, ` : ""}TV show` })
@@ -67,27 +69,29 @@ function listBody(state) {
   } else {
     const shown = shownItems(state);
     grid = shown.length
-      ? `<div class="tiles">${shown.map(i => card(i, state.where)).join("")}</div>`
+      ? `<div class="tiles">${shown.map(i => savedCard(i, state.where)).join("")}</div>`
       : `<p class="empty">Nothing on your list is on those services right now.</p>`;
   }
   return filters(state, items) + grid;
 }
 
-// Repaints the list in place, so the page doesn't jump when a filter changes.
+const TABS = { list: listBody, diary: diaryBody, stats: statsBody };
+
+// Repaints the tab in place, so the page doesn't jump when a filter changes.
 export function renderMyList(state) {
   const el = document.querySelector("#myListBody");
-  if (el) el.innerHTML = listBody(state);
+  if (el) el.innerHTML = TABS[el.dataset.shows](state);
 }
 
 function activeTab(showAdmin) {
   const tab = new URLSearchParams(window.location.search).get("tab");
-  return showAdmin && (tab === "users" || tab === "bots") ? tab : "list";
+  return tab in TABS || (showAdmin && (tab === "users" || tab === "bots")) ? tab : "list";
 }
 
-function tabBar(active) {
+function tabBar(active, showAdmin) {
   const tab = (key, label) =>
     `<button role="tab" type="button" class="chip mylist-tab${active === key ? " is-on" : ""}" data-tab="${key}" aria-selected="${active === key}">${label}</button>`;
-  return `<div class="chips" role="tablist" aria-label="My List sections">${tab("list", "My List")}${tab("users", "Visitors")}${tab("bots", "Character accounts")}</div>`;
+  return `<div class="chips" role="tablist" aria-label="My List sections">${tab("list", "Saved")}${tab("diary", "Diary")}${tab("stats", "Stats")}${showAdmin ? tab("users", "Visitors") + tab("bots", "Character accounts") : ""}</div>`;
 }
 
 function accounts(users) {
@@ -121,18 +125,20 @@ export default state => {
   const people = active === "users" ? everyone.filter(u => !u.isCharacter) : active === "bots" ? everyone.filter(u => u.isCharacter) : null;
   const note = people
     ? `${people.length} account${people.length === 1 ? "" : "s"}. Only you can see this.`
+    : active !== "list"
+      ? "What you've watched and what you thought of it. Kept on this device, no account needed."
     : items.length
       ? `${items.length} saved ${items.length === 1 ? "title" : "titles"}, kept on this device. No account needed.`
       : "Movies and shows you save show up here. They stay on this device, no account needed.";
 
-  const pick = !people && items.length > 1 ? `<button type="button" class="btn btn--main" data-pick-one><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Pick one for me</button>` : "";
+  const pick = active === "list" && items.length > 1 ? `<button type="button" class="btn btn--main" data-pick-one><i class="fa-solid fa-shuffle" aria-hidden="true"></i> Pick one for me</button>` : "";
 
   const posters = items.filter(i => i.poster_path).map(i => posterUrl(i.poster_path));
 
   return html`
     <main class="page" id="main" tabindex="-1">
-      ${pageHead({ title: "My List", note, wall: posters.length > 4 ? posters : true, tools: `${showAdmin ? tabBar(active) : ""}${pick ? `<div class="btn-row">${pick}</div>` : ""}` })}
-      <section class="band"${people ? "" : ` id="myListBody"`}>${people ? accounts(people) : listBody(state)}</section>
+      ${pageHead({ title: "My List", note, wall: posters.length > 4 ? posters : true, tools: `${tabBar(active, showAdmin)}${pick ? `<div class="btn-row">${pick}</div>` : ""}` })}
+      <section class="band"${people ? "" : ` id="myListBody" data-shows="${active}"`}>${people ? accounts(people) : TABS[active](state)}</section>
     </main>
   `;
 };

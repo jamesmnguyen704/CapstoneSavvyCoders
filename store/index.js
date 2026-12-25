@@ -23,6 +23,8 @@ import Tv from "./tv";
 import Detail from "./detail";
 import Privacy from "./privacy";
 import HotTakes from "./hotTakes";
+import ThisWeek from "./thisWeek";
+import PostMaker from "./postMaker";
 
 // Movies folded into Home as a "Browse All" section (no more standalone
 // /movies route) — this keeps them the SAME object so every handler that
@@ -60,7 +62,9 @@ export {
   Tv,
   Detail,
   Privacy,
-  HotTakes
+  HotTakes,
+  ThisWeek,
+  PostMaker
 };
 
 export default {
@@ -82,5 +86,7 @@ export default {
   Tv,
   Detail,
   Privacy,
-  HotTakes
+  HotTakes,
+  ThisWeek,
+  PostMaker
 };
