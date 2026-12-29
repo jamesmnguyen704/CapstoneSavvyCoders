@@ -12,6 +12,18 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 "Active lanes" table below is a different, narrower thing: which of James's
 *parallel Claude Code sessions* owns which part of the Engineering lane.
 
+## Work details taken off the About page (2026-12-29, branch `fix/remove-work-details`)
+
+- **Goal:** James asked for his employer's sensitive details to come off the site.
+- **Changed:** `/about` says what he built and achieved at work in general terms.
+  The private platform card is gone, and the picture of his portfolio is the
+  cleaned-up one.
+- **Rule (James, 2026-12-29):** the site can show what he's done, learned and
+  achieved, but no secrets. Never company data, customers, vendors, events or how
+  the company's systems are designed.
+- **Still there:** older commits in this public repository. Only James can decide
+  whether to rewrite history.
+
 ## This Week, post maker, diary with stars and stats, Up next (2026-12-25, branch `feat/this-week-diary`)
 
 - **Goal:** James said yes to a This Week page and a post maker, "and more" like
