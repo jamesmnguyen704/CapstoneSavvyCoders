@@ -49,16 +49,14 @@ const HIGHLIGHTS = [
 
 const EXPERIENCE = [
   {
-    company: "Commercial solar & energy-storage contractor",
+    company: "Current employer",
     title: "Finance & Operations Analyst, Internal Developer",
     dates: "Oct 2025 to now",
     location: "St. Louis metro",
+    // General terms only: nothing about the company, its systems or its data.
     bullets: [
-      "Sole developer of the internal operations platform (Python + SQLite) for a commercial solar and energy-storage contractor, consolidating accounting, banking, project, and procurement data into normalized workflows and generated reporting.",
-      "Established a source-of-truth architecture: the accounting system stays authoritative, while databases, spreadsheets, and dashboards are derived, dated views with freshness checks.",
-      "Automated QuickBooks import preparation with validation, duplicate/conflict checks, and a human approval step — the system fails closed instead of guessing.",
-      "Built a reconciliation engine using normalized identifiers and confidence scoring to match bank activity against accounting and project records.",
-      "Designed a governed AI agent workflow on Claude Code with task handoffs, recorded decisions, and automated tests around finance safety and data integrity."
+      "Finance and operations work, plus the internal tools that support it, as the only developer.",
+      "Python, SQL, Excel and QuickBooks. The code and the details are private."
     ]
   },
   {
@@ -209,10 +207,6 @@ export default () => html`
             Cinemetrics started as my Savvy Coders capstone. It tracks movies, TV, games and what people are
             saying about them, with its own accounts, comments, API and database.
           </p>
-          <p>
-            At work I build internal operations tools as the only developer, on a private, local-first platform
-            that turns scattered exports, statements and documents into a process you can trace.
-          </p>
           <ul class="bullets">${ACCOMPLISHMENTS.map(a => `<li>${a}</li>`).join("")}</ul>
         </div>
       </div>
@@ -247,7 +241,7 @@ export default () => html`
 
     <section class="band">
       ${sectionHead({ title: "Other projects" })}
-      <div class="trio">
+      <div class="pair">
         <article class="panel">
           <img class="shot" src="${portfolioScreenshot}" alt="jamesnguyen.netlify.app home page" loading="lazy" />
           <h3 class="panel__title">Personal portfolio</h3>
@@ -258,11 +252,6 @@ export default () => html`
           <h3 class="panel__title">Bait &amp; Switch</h3>
           <p>A fishing app for the St. Louis and Metro East area: a live map of nearby lakes, rivers and ponds with wind, pressure, moonrise and sunset, a species catalog, gear, tournaments, a catch feed and a 7-day trip planner.</p>
           <a class="btn btn--small" href="https://bait-and-switch-jamesmnguyen704s-projects.vercel.app/" ${EXTERNAL}>Open Bait &amp; Switch</a>
-        </article>
-        <article class="panel">
-          <h3 class="panel__title">Operations automation platform (private)</h3>
-          <p>A local-first back office built in stages, from intake to reconciliation to publishing, that turns messy exports and documents into a process with evidence behind it. Sensitive output always waits for a person to approve it.</p>
-          <p>Current focus: AI assistants with limited roles that go through explicit approvals, and checks that catch out-of-date data.</p>
         </article>
       </div>
     </section>
