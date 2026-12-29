@@ -53,10 +53,13 @@ const EXPERIENCE = [
     title: "Finance & Operations Analyst, Internal Developer",
     dates: "Oct 2025 to now",
     location: "St. Louis metro",
-    // General terms only: nothing about the company, its systems or its data.
+    // What he built, never company data, events or system designs.
     bullets: [
-      "Finance and operations work, plus the internal tools that support it, as the only developer.",
-      "Python, SQL, Excel and QuickBooks. The code and the details are private."
+      "Designed and built the internal finance and operations tools as the only developer, in Python and SQL.",
+      "Replaced hand-keyed QuickBooks entry with import files that are checked for duplicates and errors, then approved by a person.",
+      "Built a bank reconciliation tool that scores how sure each match is and sends unclear items to a person.",
+      "Built PDF and scan reading that feeds a review step instead of retyping.",
+      "Set up AI-assisted workflows with handoffs, recorded decisions and automated tests, and still do the finance work the tools support."
     ]
   },
   {

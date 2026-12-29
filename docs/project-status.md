@@ -15,11 +15,12 @@ R&D Lab) for the broader Cinemetrics Intelligence Machine effort — the
 ## Work details taken off the About page (2026-12-29, branch `fix/remove-work-details`)
 
 - **Goal:** James asked for his employer's sensitive details to come off the site.
-- **Changed:** `/about` now says what kind of job he has and nothing about the
-  company, its systems or its data. The private platform card is gone, and the
-  picture of his portfolio is the cleaned-up one.
-- **Rule:** never describe his employer's systems, data or events here, with or
-  without its name.
+- **Changed:** `/about` says what he built and achieved at work in general terms.
+  The private platform card is gone, and the picture of his portfolio is the
+  cleaned-up one.
+- **Rule (James, 2026-12-29):** the site can show what he's done, learned and
+  achieved, but no secrets. Never company data, customers, vendors, events or how
+  the company's systems are designed.
 - **Still there:** older commits in this public repository. Only James can decide
   whether to rewrite history.
 
